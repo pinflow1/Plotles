@@ -1,37 +1,12 @@
-import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
+import { prisma } from "@/lib/prisma";
+import { AUTH_COOKIE, verifySession } from "@/lib/session-token";
 
-export const AUTH_COOKIE = "plotless_session";
-const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 30; // 30 days
-
-function getSecretKey() {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    throw new Error("JWT_SECRET is not set. Copy .env.example to .env and set one.");
-  }
-  return new TextEncoder().encode(secret);
-}
-
-export type SessionPayload = { userId: string };
-
-export async function signSession(payload: SessionPayload): Promise<string> {
-  return new SignJWT(payload)
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_DURATION_SECONDS}s`)
-    .sign(getSecretKey());
-}
-
-export async function verifySession(token: string): Promise<SessionPayload | null> {
-  try {
-    const { payload } = await jwtVerify(token, getSecretKey());
-    if (typeof payload.userId !== "string") return null;
-    return { userId: payload.userId };
-  } catch {
-    return null;
-  }
-}
+// The cookie helpers moved to lib/session-token.ts (the middleware needs them
+// on the Edge, where this file's database import can't go). Re-exported so every
+// existing import from "@/lib/auth" keeps working.
+export * from "@/lib/session-token";
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 12);
@@ -41,20 +16,19 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash);
 }
 
-/** Reads and verifies the session cookie. Use in Server Components and Route Handlers. */
+/**
+ * Reads and verifies the session cookie. Use in Server Components and Route Handlers.
+ *
+ * A valid cookie isn't enough: it outlives the account for up to 30 days. A
+ * suspended or deleted account counts as signed out, straight away.
+ */
 export async function getSessionUserId(): Promise<string | null> {
   const token = cookies().get(AUTH_COOKIE)?.value;
   if (!token) return null;
   const session = await verifySession(token);
-  return session?.userId ?? null;
-}
+  if (!session) return null;
 
-export function authCookieOptions() {
-  return {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax" as const,
-    path: "/",
-    maxAge: SESSION_DURATION_SECONDS,
-  };
+  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { suspendedAt: true } });
+  if (!user || user.suspendedAt) return null;
+  return session.userId;
 }
