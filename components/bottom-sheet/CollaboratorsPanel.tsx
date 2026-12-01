@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Search, X } from "lucide-react";
+import { ChevronLeft, Flag, Search, X } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { Avatar } from "@/components/ui/Avatar";
 import { Segmented } from "@/components/ui/Segmented";
+import { BLOCKS_CHANGED_EVENT, openSafety } from "@/lib/safety";
 
 // What the server says this viewer may know about each participant. On an
 // anonymous story `label` is "Anonymous Writer 03", and the real identity
@@ -64,6 +65,24 @@ export function CollaboratorsPanel({ projectId, isOwner, onBack }: { projectId: 
         setWaitingForPartner(!!r.waitingForPartner);
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Couldn't load collaborators."));
+  }, [projectId]);
+
+  // A block made from here takes that writer's join request off the list. People
+  // already in the story stay in it.
+  useEffect(() => {
+    const reload = () => {
+      api
+        .get<CollaboratorsResponse>(`/api/projects/${projectId}/collaborators`)
+        .then((r) => {
+          setCollaborators(r.collaborators);
+          setPending(r.pendingRequests);
+          setIncoming(r.incomingRequests);
+          setWaitingForPartner(!!r.waitingForPartner);
+        })
+        .catch(() => {});
+    };
+    window.addEventListener(BLOCKS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(BLOCKS_CHANGED_EVENT, reload);
   }, [projectId]);
 
   // Search by pen name — no email involved anywhere in this flow.
@@ -146,6 +165,16 @@ export function CollaboratorsPanel({ projectId, isOwner, onBack }: { projectId: 
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't change that collaborator's access.");
     }
+  }
+
+  // A named writer can be reported or blocked. An Anonymous Writer can only be
+  // reported: a block changes what you see, and that would give away who they are.
+  function reportOrBlock(c: Collaborator) {
+    openSafety({
+      label: c.label,
+      report: { kind: "collaborator", projectId, collaboratorId: c.userId },
+      ...(c.anonymous ? {} : { blockUserId: c.userId }),
+    });
   }
 
   async function remove(userId: string) {
@@ -247,6 +276,16 @@ export function CollaboratorsPanel({ projectId, isOwner, onBack }: { projectId: 
                 </div>
               ) : (
                 <span className="text-xs capitalize text-text-soft">{c.role}</span>
+              )}
+              {!c.isYou && (
+                <button
+                  type="button"
+                  onClick={() => reportOrBlock(c)}
+                  aria-label={`Report or block ${c.label}`}
+                  className="shrink-0 text-text-soft/60 active:text-text"
+                >
+                  <Flag size={14} strokeWidth={1.8} />
+                </button>
               )}
             </div>
           );
