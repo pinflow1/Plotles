@@ -11,6 +11,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { NavDrawer } from "@/components/navigation/NavDrawer";
 import { SUPPORT_EMAIL } from "@/components/legal/LegalPage";
 import { DeleteAccountPanel } from "@/components/settings/DeleteAccountPanel";
+import { BlockedWriters } from "@/components/settings/BlockedWriters";
 import { CollaboratorsPanel } from "@/components/bottom-sheet/CollaboratorsPanel";
 
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
@@ -240,6 +241,8 @@ export function SettingsView({
           <p className="mb-7 px-1 text-sm text-text-soft">Open a story to see its collaboration and data settings here.</p>
         )}
 
+        <BlockedWriters />
+
         <Section label="Account">
           <Row label="Pen name" value={user.penName} />
           <Row label="Email" value={user.email} />
@@ -290,5 +293,4 @@ export function SettingsView({
       <NavDrawer open={drawerOpen} onOpenChange={setDrawerOpen} user={user} active="settings" />
     </div>
   );
-        }
-                
+}
