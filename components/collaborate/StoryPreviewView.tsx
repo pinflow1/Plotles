@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { api } from "@/lib/api-client";
+import { openSafety } from "@/lib/safety";
 
 type Story = {
   id: string;
@@ -122,6 +123,16 @@ export function StoryPreviewView({ projectId }: { projectId: string }) {
               </button>
             )}
           </div>
+
+          {!story.isMember && (
+            <button
+              type="button"
+              onClick={() => openSafety({ label: story.title, report: { kind: "story", projectId: story.id } })}
+              className="mt-6 w-full py-2 text-center text-sm text-text-soft active:text-text"
+            >
+              Report this story
+            </button>
+          )}
         </div>
       )}
     </div>
