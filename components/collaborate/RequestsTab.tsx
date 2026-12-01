@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api-client";
+import { BLOCKS_CHANGED_EVENT, openSafety } from "@/lib/safety";
 import { timeAgo } from "@/lib/format";
 import { Avatar } from "@/components/ui/Avatar";
 
@@ -34,6 +35,18 @@ export function RequestsTab({ onWaitingChange }: { onWaitingChange?: (n: number)
       .get<RequestsResponse>("/api/collaboration-requests")
       .then(setData)
       .catch((err) => setError(err instanceof Error ? err.message : "Couldn't load your requests."));
+  }, []);
+
+  // A block made from here (or anywhere) takes that writer's requests off the list.
+  useEffect(() => {
+    const reload = () => {
+      api
+        .get<RequestsResponse>("/api/collaboration-requests")
+        .then(setData)
+        .catch(() => {});
+    };
+    window.addEventListener(BLOCKS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(BLOCKS_CHANGED_EVENT, reload);
   }, []);
 
   // Keep the badge on the Requests tab in step with what's actually listed.
@@ -131,6 +144,19 @@ export function RequestsTab({ onWaitingChange }: { onWaitingChange?: (n: number)
                     {busy === r.id ? "Working…" : "Accept"}
                   </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openSafety({
+                      label: person ? person.penName : "this request",
+                      report: { kind: "request", requestId: r.id },
+                      ...(person ? { blockUserId: person.id } : {}),
+                    })
+                  }
+                  className="mt-2 w-full py-1 text-center text-xs text-text-soft active:text-text"
+                >
+                  Report or block
+                </button>
               </div>
             );
           })}
