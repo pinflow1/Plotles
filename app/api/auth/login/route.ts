@@ -17,6 +17,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
     }
 
+    // Only said once the password is right, so this can't be used to find out
+    // which email addresses belong to suspended accounts.
+    if (user.suspendedAt) {
+      return NextResponse.json(
+        { error: "This account has been suspended. If you think that's a mistake, contact support." },
+        { status: 403 }
+      );
+    }
+
     const token = await signSession({ userId: user.id });
     const res = NextResponse.json({
       user: { id: user.id, email: user.email, penName: user.penName, avatarUrl: user.avatarUrl, createdAt: user.createdAt },
