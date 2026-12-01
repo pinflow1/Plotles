@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/lib/theme-context";
 import { EditorPreferencesProvider } from "@/lib/editor-preferences";
 import { SessionCacheProvider } from "@/lib/session-cache";
 import { IdeaCapture } from "@/components/ideas/IdeaCapture";
+import { SafetyHost } from "@/components/safety/SafetyHost";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
 import "./globals.css";
 
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <EditorPreferencesProvider>
               {children}
               <IdeaCapture />
+              <SafetyHost />
               <RegisterServiceWorker />
             </EditorPreferencesProvider>
           </SessionCacheProvider>
