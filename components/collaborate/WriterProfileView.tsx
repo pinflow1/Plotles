@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { Avatar } from "@/components/ui/Avatar";
+import { openSafety } from "@/lib/safety";
 
 type Writer = { id: string; penName: string; avatarUrl: string | null; bio: string | null; genres: string[]; interests: string[] };
 type InvitableProject = { id: string; title: string; collaborationMode: string };
@@ -118,9 +119,23 @@ export function WriterProfileView({ userId }: { userId: string }) {
               </>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              openSafety({
+                label: writer.penName,
+                report: { kind: "user", userId: writer.id },
+                blockUserId: writer.id,
+                onBlocked: () => router.back(),
+              })
+            }
+            className="mt-6 w-full py-2 text-center text-sm text-text-soft active:text-text"
+          >
+            Report or block {writer.penName}
+          </button>
         </div>
       )}
     </div>
   );
-  }
-                    
+}
