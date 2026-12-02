@@ -75,9 +75,19 @@ export default function TermsPage() {
 
       <Section title="Reporting a problem">
         <p>
-          To report a writer, a story or a message that breaks these rules, email <SupportLink /> with the writer&rsquo;s pen
-          name or the story&rsquo;s title and what happened. We review every report. We may remove content, limit features, or
-          suspend or close accounts, without warning when something is serious. If you think we got it wrong, tell us.
+          You can report a writer, a story or a request from inside Plotless: tap &ldquo;Report or block&rdquo; on a
+          writer&rsquo;s profile or on a request, the flag beside someone in a story&rsquo;s Collaborators list, or &ldquo;Report
+          this story&rdquo; on a story&rsquo;s preview. You can also email <SupportLink /> with the writer&rsquo;s pen name or the
+          story&rsquo;s title and what happened. Reports are private: the person reported isn&rsquo;t told who sent them.
+        </p>
+        <p>
+          We review every report. We may remove content, limit features, or suspend or close accounts, without warning when
+          something is serious. If you think we got it wrong, tell us.
+        </p>
+        <p>
+          You can also block a writer whose name you can see. Blocking hides you from each other in Find Writers and on
+          profiles, and their requests no longer reach you. It doesn&rsquo;t remove anyone from a story you already share. An
+          Anonymous Writer can be reported but not blocked, because blocking would show who they are.
         </p>
       </Section>
 
