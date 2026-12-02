@@ -12,9 +12,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const project = await prisma.project.findUnique({
     where: { id: params.id },
-    select: { ownerId: true, collaborationMode: true },
+    select: { ownerId: true, collaborationMode: true, moderationHidden: true },
   });
-  if (!project) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  // A story a moderator has hidden takes no new requests.
+  if (!project || project.moderationHidden) return NextResponse.json({ error: "Not found." }, { status: 404 });
   if (project.collaborationMode !== "public" && project.collaborationMode !== "public_anonymous") {
     return NextResponse.json({ error: "This story isn't open for requests." }, { status: 400 });
   }
