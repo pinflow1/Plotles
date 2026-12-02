@@ -19,6 +19,7 @@ export default function PrivacyPage() {
             "Account details: your email address, a password (stored scrambled, or hashed, so we can’t read it) and a pen name.",
             "Optional profile details: a picture, a bio, genres, interests, and a real name (kept private, see below).",
             "What you write and do: your stories (titles, descriptions, covers, goals), chapters and their text, ideas, collaboration requests and the messages in them, and which stories you can open.",
+            "Reports and blocks: when you report something we keep the report (what it was about, the reason, any note you add, and a copy of what was reported) and who sent it. When you block a writer, we keep that you did, so the block keeps working.",
           ]}
         />
         <p>What we collect automatically:</p>
@@ -39,7 +40,7 @@ export default function PrivacyPage() {
         <BulletList
           items={[
             "To run Plotless: sign you in, save and sync your writing, let you collaborate, and let you export.",
-            "To keep it safe: prevent abuse, fix bugs and enforce our Terms of Use.",
+            "To keep it safe: review reports, prevent abuse, fix bugs and enforce our Terms of Use.",
             "To reply when you contact us.",
           ]}
         />
@@ -52,6 +53,8 @@ export default function PrivacyPage() {
             "Other writers on Plotless can find you by pen name, bio, genres or interests, and can see your pen name, picture, bio, genres and interests. Your email address is never shown to other writers.",
             "Stories: the people you give access to can see a story according to their role. For a public story, other signed-in writers can see its title, description, genres and the preview you write, and can ask to join.",
             "Anonymous stories: other writers see a generic name instead of your pen name. If you gave a real name, only the story’s owner can see it, and only when they tap your anonymous name in that story.",
+            "We can see who is behind an anonymous name, and we only look when we review a report or deal with abuse.",
+            "Reports and blocks are private. Only we can read a report, and the person you report or block isn’t told it was you.",
             "Your ideas, writing activity and settings are private to you.",
           ]}
         />
@@ -92,7 +95,7 @@ export default function PrivacyPage() {
         </p>
         <BulletList
           items={[
-            "Deleted: your profile, ideas, writing activity, collaboration requests, and the stories you own, including their text at our editing provider. A story you own is deleted for everyone who had access, so please export it first.",
+            "Deleted: your profile, ideas, writing activity, collaboration requests, your blocks, the reports you sent and any reports about you, and the stories you own, including their text at our editing provider. A story you own is deleted for everyone who had access, so please export it first.",
             "Kept: text you wrote in someone else’s story stays in that story. We may also keep limited records where the law requires it, or to deal with abuse.",
           ]}
         />
