@@ -27,6 +27,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         collaborationMode: true,
         maxParticipants: true,
         previewText: true,
+        moderationHidden: true,
         _count: { select: { access: true } },
       },
     }),
@@ -41,7 +42,9 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   ]);
 
   const isMember = !!access;
-  if (!project || (!isMember && !OPEN_MODES.includes(project.collaborationMode))) {
+  // A story a moderator has hidden is gone for outsiders too; its owner and
+  // collaborators still see it.
+  if (!project || (!isMember && (project.moderationHidden || !OPEN_MODES.includes(project.collaborationMode)))) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 
