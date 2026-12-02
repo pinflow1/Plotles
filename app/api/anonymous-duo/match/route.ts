@@ -19,6 +19,7 @@ export async function POST(_req: NextRequest) {
       SELECT p."id"
       FROM "Project" p
       WHERE p."collaborationMode" = 'anonymous_duo'
+        AND p."moderationHidden" = false
         AND p."ownerId" <> ${userId}
         AND (SELECT COUNT(*) FROM "ProjectAccess" a WHERE a."projectId" = p."id") = 1
         AND NOT EXISTS (SELECT 1 FROM "ProjectAccess" a WHERE a."projectId" = p."id" AND a."userId" = ${userId})
