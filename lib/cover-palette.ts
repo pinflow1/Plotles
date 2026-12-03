@@ -9,12 +9,15 @@
  *     squeezes its lightness into a band so text on top of it stays readable
  *     no matter what the cover looks like:
  *       - light theme: a light backdrop that dips well below the beige paper
- *         where the cover is dark, but never so deep that the charcoal text
- *         gets hard to read;
+ *         where the cover is dark and colourful, but never so deep that the
+ *         charcoal text gets hard to read;
  *       - dark theme: a deep backdrop that lifts above the paper where the
- *         cover is light, but stays close to the lightness of the cards.
- *     The colour of the cover is kept (hue, boosted a little); how light or
- *     dark it comes out is set by the two bands further down.
+ *         cover is light and colourful, but stays close to the lightness of
+ *         the cards.
+ *     Grey covers (black, white, a photo in black and white) get a narrower
+ *     band, so the grey cards never melt into the background. The colour of
+ *     the cover is kept (hue, boosted a little); how light or dark it comes
+ *     out is set by the two bands further down.
  *  4. Fades the bottom of that blurred copy toward the cover's dominant colour,
  *     so the lower part of the screen, where the lists sit, is calm.
  *
@@ -378,33 +381,35 @@ function toneField(field: Field, dominant: Lab, band: Band): Uint8ClampedArray {
   // still reads as "darker" or "lighter" like the cover it came from.
   const lean = clamp((mid - 0.5) * 0.8, -0.4, 0.4);
 
-  const tone = (L: number, a: number, b: number): Lab => {
+  /** Where a bit of the cover sits between the darkest and lightest the background may be (0 to 1), and the colour it keeps. */
+  const place = (L: number, a: number, b: number): Lab => {
     const chroma = Math.hypot(a, b);
     const scale = chroma > 1e-5 ? Math.min(chroma * CHROMA_BOOST, band.cMax) / chroma : 0;
     // Grey covers keep the paper's own warmth; colourful ones are left to their own colour.
     const paperWeight = 1 - 0.6 * Math.min(1, chroma / 0.06);
-    const toneA = a * scale + band.paperA * paperWeight;
-    const toneB = b * scale + band.paperB * paperWeight;
-    // The more colour there is here, the further the lightness may stray from the paper's.
-    const colour = smoothstep(PLAIN_CHROMA, COLOURFUL_CHROMA, Math.hypot(toneA, toneB));
-    const lo = band.plainMin + (band.lMin - band.plainMin) * colour;
-    const hi = band.plainMax + (band.lMax - band.plainMax) * colour;
-    const lightness = lo + (hi - lo) * clamp(0.5 + lean + (L - mid) / range, 0, 1);
-    return [lightness, toneA, toneB];
+    return [
+      clamp(0.5 + lean + (L - mid) / range, 0, 1),
+      a * scale + band.paperA * paperWeight,
+      b * scale + band.paperB * paperWeight,
+    ];
   };
 
-  const end = tone(dominant[0], dominant[1], dominant[2]);
+  const end = place(dominant[0], dominant[1], dominant[2]);
   const out = new Uint8ClampedArray(size * 4);
   for (let y = 0; y < ART_HEIGHT; y++) {
     const fade = FADE_STRENGTH * smoothstep(FADE_START, 1, (y + 0.5) / ART_HEIGHT);
     for (let x = 0; x < ART_WIDTH; x++) {
       const i = y * ART_WIDTH + x;
-      const t = tone(field.L[i], field.a[i], field.b[i]);
-      const rgb = oklabToBytes(
-        t[0] + (end[0] - t[0]) * fade,
-        t[1] + (end[1] - t[1]) * fade,
-        t[2] + (end[2] - t[2]) * fade
-      );
+      const t = place(field.L[i], field.a[i], field.b[i]);
+      const position = t[0] + (end[0] - t[0]) * fade;
+      const a = t[1] + (end[1] - t[1]) * fade;
+      const b = t[2] + (end[2] - t[2]) * fade;
+      // The more colour there is at this spot, the further its lightness may stray
+      // from the paper's. Judged after the fade, which can cancel two colours out.
+      const colour = smoothstep(PLAIN_CHROMA, COLOURFUL_CHROMA, Math.hypot(a, b));
+      const lo = band.plainMin + (band.lMin - band.plainMin) * colour;
+      const hi = band.plainMax + (band.lMax - band.plainMax) * colour;
+      const rgb = oklabToBytes(lo + (hi - lo) * position, a, b);
       out[i * 4] = rgb[0];
       out[i * 4 + 1] = rgb[1];
       out[i * 4 + 2] = rgb[2];
