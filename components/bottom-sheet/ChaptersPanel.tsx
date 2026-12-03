@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronUp, ChevronDown, Plus, Trash2, Check } from "lucide-react";
+import { ChevronLeft, ChevronUp, ChevronDown, Pencil, Plus, Trash2, Check } from "lucide-react";
 import { api } from "@/lib/api-client";
 import type { Chapter } from "@prisma/client";
 
@@ -142,6 +142,11 @@ export function ChaptersPanel({
             )}
 
             {c.id === activeChapterId && <Check size={14} strokeWidth={2} className="text-text-soft" />}
+            {canEdit && renamingId !== c.id && (
+              <button onClick={() => startRenaming(c)} aria-label="Rename chapter" className="rounded-md p-1 text-text-soft/60 active:text-text">
+                <Pencil size={14} strokeWidth={1.8} />
+              </button>
+            )}
             {canEdit && chapters.length > 1 && (
               <button onClick={() => remove(c.id)} aria-label="Delete chapter" className="text-text-soft/60 active:text-text">
                 <Trash2 size={14} strokeWidth={1.8} />
