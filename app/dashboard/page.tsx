@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth";
-import { getStreakAndHeatmap } from "@/lib/streak";
+import { getWritingDays } from "@/lib/streak";
 import { computePace } from "@/lib/pace";
 import { DashboardView } from "@/components/dashboard/DashboardView";
 
@@ -9,14 +9,14 @@ export default async function DashboardPage() {
   const userId = await getSessionUserId();
   if (!userId) redirect("/login?next=/dashboard");
 
-  const [access, user, stats, invitations, recentIdeas] = await Promise.all([
+  const [access, user, days, invitations, recentIdeas] = await Promise.all([
     prisma.projectAccess.findMany({
       where: { userId },
       select: { role: true, project: { include: { chapters: true, _count: { select: { access: true } } } } },
       orderBy: { project: { updatedAt: "desc" } },
     }),
     prisma.user.findUnique({ where: { id: userId }, select: { penName: true, avatarUrl: true } }),
-    getStreakAndHeatmap(userId),
+    getWritingDays(userId),
     prisma.collaborationRequest.findMany({
       where: { recipientId: userId, status: "pending" },
       select: {
@@ -73,8 +73,7 @@ export default async function DashboardPage() {
       projects={projects}
       user={user}
       initialIdeas={recentIdeas}
-      streak={stats.streak}
-      heatmap={stats.heatmap}
+      days={days}
       dailyGoalTotal={dailyGoalTotal}
       initialInvitations={pendingInvitations}
     />
