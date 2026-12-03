@@ -6,13 +6,15 @@
  *  1. Shrinks the cover to a small sample and reads its pixels (canvas).
  *  2. Pulls out the 2–3 most prominent colours (`extractPalette`).
  *  3. Builds a heavily blurred copy of the cover, once for each theme, and
- *     squeezes its lightness into a narrow band so text on top of it stays
- *     readable no matter what the cover looks like:
- *       - light theme: never darker than the beige paper, so it is only ever a
- *         lighter, tinted version of it;
- *       - dark theme: stays deep, and below the lightness of the cards.
- *     The colour of the cover is kept (hue, boosted a little), the brightness
- *     is not — that is the "darkened / lightened" part.
+ *     squeezes its lightness into a band so text on top of it stays readable
+ *     no matter what the cover looks like:
+ *       - light theme: a light backdrop that dips well below the beige paper
+ *         where the cover is dark, but never so deep that the charcoal text
+ *         gets hard to read;
+ *       - dark theme: a deep backdrop that lifts above the paper where the
+ *         cover is light, but stays close to the lightness of the cards.
+ *     The colour of the cover is kept (hue, boosted a little); how light or
+ *     dark it comes out is set by the two bands further down.
  *  4. Fades the bottom of that blurred copy toward the cover's dominant colour,
  *     so the lower part of the screen, where the lists sit, is calm.
  *
@@ -247,10 +249,22 @@ const MIN_LIGHTNESS_RANGE = 0.14;
 const FADE_STRENGTH = 0.55;
 const FADE_START = 0.4;
 
+/** Chroma below which a cover reads as grey, and above which it reads as colourful (see `Band.plainMin`). */
+const PLAIN_CHROMA = 0.025;
+const COLOURFUL_CHROMA = 0.06;
+
 type Band = {
-  /** Lightness (OKLab L) the background is squeezed into. */
+  /** Lightness (OKLab L) the background is squeezed into where the cover has colour. */
   lMin: number;
   lMax: number;
+  /**
+   * The same, where the cover is grey (black, white, a photo in black and
+   * white). A grey background can't be allowed down to the lightness of the
+   * grey cards, or the cards melt into it; a coloured one can, because the
+   * colour still sets it apart. Between the two the band eases from one to the other.
+   */
+  plainMin: number;
+  plainMax: number;
   /** The most colour (OKLab chroma) the background may carry. */
   cMax: number;
   /** The theme's paper colour as OKLab a/b: a grey cover leans toward it rather than going cold. */
@@ -258,10 +272,20 @@ type Band = {
   paperB: number;
 };
 
-// Light: paper is clay #D8D2C4 (L ≈ 0.865), text is charcoal. Never go darker than paper.
-const LIGHT_BAND: Band = { lMin: 0.865, lMax: 0.93, cMax: 0.058, paperA: 0.001, paperB: 0.02 };
-// Dark: paper is #111111 (L ≈ 0.178), cards are #242424 (L ≈ 0.26). Stay between, under the cards.
-const DARK_BAND: Band = { lMin: 0.15, lMax: 0.235, cMax: 0.06, paperA: 0, paperB: 0 };
+// The dials for how bold the background is, per theme:
+//   lMin / lMax  how dark and how light it may get (lightness, 0 = black, 1 = white)
+//   cMax         how much colour it may carry
+// Spreading lMin / lMax (a lower lMin in light, a higher lMax in dark) lets more of
+// the cover's dark and light colours through. The cost is the small grey labels
+// (#8E8E8E), which lose contrast as the light backdrop deepens or the dark one
+// brightens; the main text keeps its contrast (above 8:1 on a set of sample covers).
+// plainMin / plainMax is the narrower band that grey covers keep (see `Band`).
+//
+// Light: paper is clay #D8D2C4 (L ≈ 0.865), cards are #C9C7C2 (L ≈ 0.83), text is
+// charcoal. For a bolder look try lMin 0.76, cMax 0.10.
+const LIGHT_BAND: Band = { lMin: 0.8, lMax: 0.93, plainMin: 0.865, plainMax: 0.93, cMax: 0.085, paperA: 0.001, paperB: 0.02 };
+// Dark: paper is #111111 (L ≈ 0.178), cards are #242424 (L ≈ 0.26). For a bolder look try lMax 0.34, cMax 0.11.
+const DARK_BAND: Band = { lMin: 0.15, lMax: 0.3, plainMin: 0.15, plainMax: 0.235, cMax: 0.09, paperA: 0, paperB: 0 };
 
 function boxBlurLine(src: Float32Array, dst: Float32Array, n: number, r: number, offset: number, stride: number) {
   const last = n - 1;
@@ -355,12 +379,18 @@ function toneField(field: Field, dominant: Lab, band: Band): Uint8ClampedArray {
   const lean = clamp((mid - 0.5) * 0.8, -0.4, 0.4);
 
   const tone = (L: number, a: number, b: number): Lab => {
-    const lightness = band.lMin + (band.lMax - band.lMin) * clamp(0.5 + lean + (L - mid) / range, 0, 1);
     const chroma = Math.hypot(a, b);
     const scale = chroma > 1e-5 ? Math.min(chroma * CHROMA_BOOST, band.cMax) / chroma : 0;
     // Grey covers keep the paper's own warmth; colourful ones are left to their own colour.
     const paperWeight = 1 - 0.6 * Math.min(1, chroma / 0.06);
-    return [lightness, a * scale + band.paperA * paperWeight, b * scale + band.paperB * paperWeight];
+    const toneA = a * scale + band.paperA * paperWeight;
+    const toneB = b * scale + band.paperB * paperWeight;
+    // The more colour there is here, the further the lightness may stray from the paper's.
+    const colour = smoothstep(PLAIN_CHROMA, COLOURFUL_CHROMA, Math.hypot(toneA, toneB));
+    const lo = band.plainMin + (band.lMin - band.plainMin) * colour;
+    const hi = band.plainMax + (band.lMax - band.plainMax) * colour;
+    const lightness = lo + (hi - lo) * clamp(0.5 + lean + (L - mid) / range, 0, 1);
+    return [lightness, toneA, toneB];
   };
 
   const end = tone(dominant[0], dominant[1], dominant[2]);
