@@ -7,13 +7,13 @@ import type { Chapter, Idea, Project } from "@prisma/client";
 import { api } from "@/lib/api-client";
 import { formatWordCount } from "@/lib/format";
 import { computePace } from "@/lib/pace";
+import type { HeatmapDay } from "@/lib/streak-calc";
 import { Avatar } from "@/components/ui/Avatar";
 import { NavDrawer } from "@/components/navigation/NavDrawer";
 import { StreakHeatmap } from "@/components/dashboard/StreakHeatmap";
 import { StoryCard } from "@/components/dashboard/StoryCard";
 
 type ProjectWithChapters = Project & { chapters: Chapter[]; role: "owner" | "edit" | "view"; collaboratorCount: number };
-type HeatmapDay = { date: string; words: number };
 type Invitation = {
   id: string;
   role: "edit" | "view";
@@ -30,16 +30,14 @@ export function DashboardView({
   projects,
   user,
   initialIdeas,
-  streak,
-  heatmap,
+  days,
   dailyGoalTotal,
   initialInvitations,
 }: {
   projects: ProjectWithChapters[];
   user: { penName: string; avatarUrl: string | null };
   initialIdeas: Idea[];
-  streak: number;
-  heatmap: HeatmapDay[];
+  days: HeatmapDay[];
   dailyGoalTotal: number;
   initialInvitations: Invitation[];
 }) {
@@ -135,7 +133,7 @@ export function DashboardView({
           </section>
         )}
 
-        <StreakHeatmap streak={streak} heatmap={heatmap} dailyGoalTotal={dailyGoalTotal} />
+        <StreakHeatmap days={days} dailyGoalTotal={dailyGoalTotal} />
 
         {mostRecent && mostRecentChapter && (
           <section className="mt-4 rounded-2xl bg-surface p-5">
@@ -212,4 +210,4 @@ export function DashboardView({
       <NavDrawer open={drawerOpen} onOpenChange={setDrawerOpen} user={user} active="dashboard" />
     </div>
   );
-                                                                                    }
+}
