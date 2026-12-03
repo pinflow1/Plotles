@@ -218,5 +218,4 @@ function ArtLayer({ layer, onSettled }: { layer: Layer; onSettled: (id: number, 
       )}
     </div>
   );
-  }
-                              
+}
