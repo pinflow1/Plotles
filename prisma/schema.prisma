@@ -21,11 +21,18 @@ model User {
   genres         String[]        @default([])
   interests      String[]        @default([])
   createdAt      DateTime        @default(now())
+  // Set by a moderator to suspend the account (see /admin/reports). A
+  // suspended writer can't sign in, and existing sessions stop working.
+  suspendedAt    DateTime?
   access         ProjectAccess[]
   ideas          Idea[]
   logs           WritingLog[]
   sentRequests     CollaborationRequest[] @relation("SentCollaborationRequests")
   receivedRequests CollaborationRequest[] @relation("ReceivedCollaborationRequests")
+  blocksMade       Block[]  @relation("BlocksMade")
+  blocksReceived   Block[]  @relation("BlocksReceived")
+  reportsMade      Report[] @relation("ReportsMade")
+  reportsAbout     Report[] @relation("ReportsAbout")
 }
 
 model Project {
@@ -53,6 +60,9 @@ model Project {
   // Total writers INCLUDING the owner — null means uncapped (the public
   // modes). duo/anonymous_duo are always exactly 2 and don't use this.
   maxParticipants   Int?
+  // Set by a moderator: hides the story from Find Stories and previews
+  // without deleting it. The owner and collaborators keep their access.
+  moderationHidden  Boolean         @default(false)
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
   chapters      Chapter[]
@@ -60,6 +70,7 @@ model Project {
   ideas         Idea[]
   logs          WritingLog[]
   collaborationRequests CollaborationRequest[]
+  reports       Report[]
 }
 
 enum ProjectStatus {
@@ -156,6 +167,7 @@ model CollaborationRequest {
   status      CollaborationRequestStatus  @default(pending)
   createdAt   DateTime                    @default(now())
   respondedAt DateTime?
+  reports     Report[]
 
   // Deliberately no @@unique here. "At most one PENDING request per
   // (project, initiator, recipient)" is enforced by a partial unique index
@@ -175,4 +187,47 @@ model Idea {
   project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
   body      String
   createdAt DateTime @default(now())
+}
+
+// One row per pair: "blocker doesn't want to see or hear from blocked".
+// Both directions are checked in code (lib/blocks.ts). Created only for
+// writers whose names the blocker can already see, never for an Anonymous
+// Writer — see /api/blocks.
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blocker   User     @relation("BlocksMade", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("BlocksReceived", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+// A report about a writer, a story or a collaboration request, read by a
+// moderator at /admin/reports. targetType is 'user' | 'story' | 'request';
+// status is 'open' | 'resolved'. "snapshot" is a copy of what was reported,
+// taken when the report was made, so deleting the content afterwards
+// doesn't erase the evidence. FKs cascade so account deletion keeps working.
+model Report {
+  id              String               @id @default(cuid())
+  reporterId      String
+  reporter        User                 @relation("ReportsMade", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType      String
+  targetUserId    String?
+  targetUser      User?                @relation("ReportsAbout", fields: [targetUserId], references: [id], onDelete: Cascade)
+  targetProjectId String?
+  targetProject   Project?             @relation(fields: [targetProjectId], references: [id], onDelete: Cascade)
+  targetRequestId String?
+  targetRequest   CollaborationRequest? @relation(fields: [targetRequestId], references: [id], onDelete: Cascade)
+  reason          String
+  details         String?
+  snapshot        String?
+  status          String               @default("open")
+  resolution      String?
+  createdAt       DateTime             @default(now())
+  resolvedAt      DateTime?
+
+  @@index([status, createdAt])
 }
