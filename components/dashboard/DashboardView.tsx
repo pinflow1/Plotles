@@ -6,7 +6,6 @@ import { ChevronLeft, Lightbulb, Plus } from "lucide-react";
 import type { Chapter, Idea, Project } from "@prisma/client";
 import { api } from "@/lib/api-client";
 import { Avatar } from "@/components/ui/Avatar";
-import { CoverBackdrop } from "@/components/ui/CoverBackdrop";
 import { NavDrawer } from "@/components/navigation/NavDrawer";
 import { StreakHeatmap } from "@/components/dashboard/StreakHeatmap";
 import { StoryCard } from "@/components/dashboard/StoryCard";
@@ -62,21 +61,10 @@ export function DashboardView({
 
   // The stories "Continue Writing" can offer: ones you're allowed to write in
   // and that have a chapter to open, most recently touched first (the order the
-  // page already arrives in). The first is showing until you swipe to another,
-  // and the page's background follows whichever one is showing.
+  // page already arrives in). The first is showing until you swipe to another.
   const continuable = projects.filter((p) => p.role !== "view" && p.chapters.length > 0);
   const [pickedStoryId, setPickedStoryId] = useState<string | null>(null);
   const pickedStory = continuable.find((p) => p.id === pickedStoryId) ?? continuable[0];
-  // Which way they last moved through their stories, so the background drifts the same way.
-  const [storyDirection, setStoryDirection] = useState(0);
-
-  function pickStory(id: string) {
-    const from = continuable.findIndex((p) => p.id === pickedStory?.id);
-    const to = continuable.findIndex((p) => p.id === id);
-    if (to < 0 || to === from) return;
-    setStoryDirection(to > from ? 1 : -1);
-    setPickedStoryId(id);
-  }
 
   function newStory() {
     router.push("/projects/new");
@@ -97,9 +85,7 @@ export function DashboardView({
   }
 
   return (
-    <div className="min-h-screen pb-16 pt-[env(safe-area-inset-top)]">
-      <CoverBackdrop src={pickedStory?.coverUrl} direction={storyDirection} />
-
+    <div className="min-h-screen bg-paper pb-16 pt-[env(safe-area-inset-top)]">
       <header className="flex items-center justify-between px-4 py-3">
         <button onClick={() => setDrawerOpen(true)} aria-label="Menu" className="rounded-lg p-2.5 text-text active:bg-active">
           <ChevronLeft size={20} strokeWidth={1.6} />
@@ -156,7 +142,7 @@ export function DashboardView({
           <ContinueWritingCarousel
             projects={continuable}
             activeId={pickedStory ? pickedStory.id : null}
-            onActiveChange={pickStory}
+            onActiveChange={setPickedStoryId}
             onContinue={(id) => router.push(`/editor/${id}`)}
           />
         )}
@@ -204,5 +190,4 @@ export function DashboardView({
       <NavDrawer open={drawerOpen} onOpenChange={setDrawerOpen} user={user} active="dashboard" />
     </div>
   );
-                                       }
-            
+}

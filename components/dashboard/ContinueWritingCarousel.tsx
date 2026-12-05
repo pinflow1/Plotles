@@ -14,7 +14,7 @@ const MAX_DOTS = 8;
 /**
  * The dashboard's "Continue Writing" card, one story per card. Swipe sideways
  * to pick which story you are about to write; the story that is showing is
- * reported through `onActiveChange` so the page can tint itself to match.
+ * reported through `onActiveChange`, and the page hands it back as `activeId`.
  *
  * It's a plain scroll-snap strip, so swiping, momentum and snapping are the
  * browser's own — no gesture code to get wrong on a phone.
