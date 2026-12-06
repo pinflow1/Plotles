@@ -5,13 +5,12 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, Lightbulb, Plus } from "lucide-react";
 import type { Chapter, Idea, Project } from "@prisma/client";
 import { api } from "@/lib/api-client";
-import { formatWordCount } from "@/lib/format";
-import { computePace } from "@/lib/pace";
 import type { HeatmapDay } from "@/lib/streak-calc";
 import { Avatar } from "@/components/ui/Avatar";
 import { NavDrawer } from "@/components/navigation/NavDrawer";
 import { StreakHeatmap } from "@/components/dashboard/StreakHeatmap";
 import { StoryCard } from "@/components/dashboard/StoryCard";
+import { ContinueWritingCarousel } from "@/components/dashboard/ContinueWritingCarousel";
 
 type ProjectWithChapters = Project & { chapters: Chapter[]; role: "owner" | "edit" | "view"; collaboratorCount: number };
 type Invitation = {
@@ -58,10 +57,12 @@ export function DashboardView({
     return () => window.removeEventListener("plotless:idea-added", onAdded);
   }, []);
 
-  const mostRecent = projects[0];
-  const mostRecentChapter = mostRecent && [...mostRecent.chapters].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
-  const mostRecentTotalWords = mostRecent?.chapters.reduce((sum, c) => sum + c.wordCount, 0) ?? 0;
-  const heroPace = mostRecent ? computePace(mostRecentTotalWords, mostRecent.goalWordCount, mostRecent.deadline) : null;
+  // The stories "Continue Writing" can offer: ones you're allowed to write in
+  // and that have a chapter to open, most recently touched first (the order the
+  // page already arrives in). The first is showing until you swipe to another.
+  const continuable = projects.filter((p) => p.role !== "view" && p.chapters.length > 0);
+  const [pickedStoryId, setPickedStoryId] = useState<string | null>(null);
+  const pickedStory = continuable.find((p) => p.id === pickedStoryId) ?? continuable[0];
 
   function newStory() {
     router.push("/projects/new");
@@ -135,36 +136,13 @@ export function DashboardView({
 
         <StreakHeatmap days={days} dailyGoalTotal={dailyGoalTotal} />
 
-        {mostRecent && mostRecentChapter && (
-          <section className="mt-4 rounded-2xl bg-surface p-5">
-            <div className="text-xs uppercase tracking-[0.08em] text-text-soft">Continue Writing</div>
-            <div className="mt-2 font-serif text-xl text-text">{mostRecent.title}</div>
-            <div className="mt-0.5 text-sm text-text-soft">
-              {mostRecentChapter.title} · {formatWordCount(mostRecentTotalWords)}
-            </div>
-            {heroPace && (
-              <div className="mt-3">
-                <div className="h-1 overflow-hidden rounded-full bg-active">
-                  <div className="h-full rounded-full bg-strong" style={{ width: `${heroPace.progress * 100}%` }} />
-                </div>
-                <div className="mt-1 text-xs text-text-soft">
-                  {heroPace.wordsRemaining === 0
-                    ? "Goal reached"
-                    : heroPace.dailyTarget !== null
-                      ? heroPace.overdue
-                        ? `${heroPace.wordsRemaining.toLocaleString()} words left · past deadline`
-                        : `${heroPace.dailyTarget.toLocaleString()} words/day to finish on time`
-                      : `${heroPace.wordsRemaining.toLocaleString()} words to go`}
-                </div>
-              </div>
-            )}
-            <button
-              onClick={() => router.push(`/editor/${mostRecent.id}`)}
-              className="mt-4 w-full rounded-xl bg-strong py-3 text-sm font-semibold text-on-strong transition-opacity active:opacity-85"
-            >
-              Continue writing
-            </button>
-          </section>
+        {continuable.length > 0 && (
+          <ContinueWritingCarousel
+            projects={continuable}
+            activeId={pickedStory ? pickedStory.id : null}
+            onActiveChange={setPickedStoryId}
+            onContinue={(id) => router.push(`/editor/${id}`)}
+          />
         )}
 
         <div className="mb-3 mt-8 flex items-center justify-between">
