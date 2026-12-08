@@ -6,6 +6,8 @@ import { SessionCacheProvider } from "@/lib/session-cache";
 import { IdeaCapture } from "@/components/ideas/IdeaCapture";
 import { SafetyHost } from "@/components/safety/SafetyHost";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
+import { wordFontVariables } from "@/lib/font-loaders-word";
+import { writerFontVariables } from "@/lib/font-loaders-writer";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -63,7 +65,7 @@ const THEME_INIT_SCRIPT = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${sourceSerif.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${fraunces.variable} ${sourceSerif.variable} ${wordFontVariables} ${writerFontVariables}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

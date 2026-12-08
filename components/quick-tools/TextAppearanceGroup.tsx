@@ -1,8 +1,9 @@
 "use client";
 
 import type { Editor } from "@tiptap/react";
-import { AlignLeft, AlignCenter, AlignRight, AlignJustify } from "lucide-react";
-import { FONT_LABELS, LINE_SPACING_VALUES, type FontChoice, type LineSpacing, useEditorPreferences } from "@/lib/editor-preferences";
+import { AlignLeft, AlignCenter, AlignRight, AlignJustify, Check } from "lucide-react";
+import { LINE_SPACING_VALUES, type LineSpacing, useEditorPreferences } from "@/lib/editor-preferences";
+import { FONT_GROUPS, FONTS, fontLabel } from "@/lib/fonts";
 import { useTheme } from "@/lib/theme-context";
 import { Stepper } from "@/components/ui/Stepper";
 import { Segmented } from "@/components/ui/Segmented";
@@ -25,8 +26,6 @@ const SWATCHES: Record<"light" | "dark", { value: string; name: string }[]> = {
   ],
 };
 
-const FONT_CHOICES: FontChoice[] = ["serif", "serif-classic", "sans"];
-const FONT_PREVIEW_CLASS: Record<FontChoice, string> = { serif: "font-serif", "serif-classic": "font-serif-classic", sans: "font-sans" };
 const ALIGN_OPTIONS = [
   { value: "left", icon: AlignLeft },
   { value: "center", icon: AlignCenter },
@@ -51,19 +50,27 @@ export function TextAppearanceGroup({
 
   return (
     <div className="space-y-0.5">
-      <Accordion id="font" label="Font" open={openAccordion === "font"} onToggle={toggle} value={FONT_LABELS[fontFamily]}>
-        <div className="grid grid-cols-3 gap-2 pb-2">
-          {FONT_CHOICES.map((f) => (
-            <button
-              key={f}
-              onClick={() => setFontFamily(f)}
-              className={`flex flex-col items-center gap-1 rounded-lg border py-2.5 transition-colors ${
-                fontFamily === f ? "border-text" : "border-divider"
-              }`}
-            >
-              <span className={`text-lg ${FONT_PREVIEW_CLASS[f]}`}>Aa</span>
-              <span className="text-[10px] text-text-soft">{FONT_LABELS[f]}</span>
-            </button>
+      <Accordion id="font" label="Font" open={openAccordion === "font"} onToggle={toggle} value={fontLabel(fontFamily)}>
+        {/* Names are set in the interface font on purpose: previewing each in its own typeface would
+            download every font just to open this list. Tapping one applies it to the manuscript at once. */}
+        <div className="max-h-64 overflow-y-auto overscroll-contain pb-2">
+          {FONT_GROUPS.map((g) => (
+            <div key={g.id}>
+              <p className="px-2 pb-1 pt-3 text-[10px] uppercase tracking-[0.1em] text-text-soft">{g.label}</p>
+              {FONTS.filter((f) => f.group === g.id).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFontFamily(f.id)}
+                  className={`flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm active:bg-active ${
+                    fontFamily === f.id ? "text-text" : "text-text-soft"
+                  }`}
+                >
+                  <span>{f.label}</span>
+                  {fontFamily === f.id && <Check size={14} strokeWidth={1.8} />}
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       </Accordion>
@@ -128,4 +135,4 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       {children}
     </div>
   );
-          }
+}
