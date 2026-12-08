@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth";
 import { getWritingDays } from "@/lib/streak";
 import { computePace } from "@/lib/pace";
+import { coverSrc } from "@/lib/cover-src";
 import { DashboardView } from "@/components/dashboard/DashboardView";
 
 export default async function DashboardPage() {
@@ -36,6 +37,9 @@ export default async function DashboardPage() {
 
   const projects = access.map((a) => ({
     ...a.project,
+    // The cover goes to the browser as a short link it can keep, not as the
+    // picture's own text (see lib/cover-src.ts).
+    coverUrl: coverSrc(a.project),
     // The page never needs the owner's user id, and on an Anonymous Duo it
     // would let the partner look the owner up — only the owner gets it.
     ownerId: a.role === "owner" ? a.project.ownerId : "",

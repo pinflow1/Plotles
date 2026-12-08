@@ -13,8 +13,8 @@ export function StoryCard({ project, onClick }: { project: StoryCardProject; onC
     <button onClick={onClick} className="flex flex-col items-start rounded-xl text-left active:opacity-80">
       <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg bg-surface">
         {project.coverUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- a data URL, not something next/image's optimizer can handle
-          <img src={project.coverUrl} alt="" className="h-full w-full object-cover" />
+          // eslint-disable-next-line @next/next/no-img-element -- a signed-in-only image, not something next/image's optimizer can fetch
+          <img src={project.coverUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
         ) : (
           <BookOpen size={26} strokeWidth={1.3} className="text-text-soft" />
         )}

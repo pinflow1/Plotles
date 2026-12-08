@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth";
+import { coverSrc } from "@/lib/cover-src";
 import { ProjectsView, type ProjectListItem } from "@/components/projects/ProjectsView";
 
 export default async function ProjectsPage() {
@@ -40,7 +41,7 @@ export default async function ProjectsPage() {
     return {
       id: p.id,
       title: p.title,
-      coverUrl: p.coverUrl,
+      coverUrl: coverSrc(p),
       status: p.status,
       goalWordCount: p.goalWordCount,
       deadline: p.deadline,

@@ -60,8 +60,8 @@ function ProjectRow({ project, onOpen }: { project: ProjectListItem; onOpen: () 
     <button onClick={onOpen} className="flex w-full gap-3.5 rounded-2xl bg-surface p-3.5 text-left active:bg-active">
       <div className="flex h-[88px] w-[66px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-active">
         {project.coverUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- a data URL, not something next/image's optimizer can handle
-          <img src={project.coverUrl} alt="" className="h-full w-full object-cover" />
+          // eslint-disable-next-line @next/next/no-img-element -- a signed-in-only image, not something next/image's optimizer can fetch
+          <img src={project.coverUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
         ) : (
           <BookOpen size={20} strokeWidth={1.3} className="text-text-soft" />
         )}

@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth";
 import { getProjectRole } from "@/lib/access";
+import { coverSrc } from "@/lib/cover-src";
 import { ProjectView } from "@/components/projects/ProjectView";
 
 export default async function ProjectPage({ params }: { params: { projectId: string } }) {
@@ -24,5 +25,7 @@ export default async function ProjectPage({ params }: { params: { projectId: str
   // would let the partner look the owner up — only the owner gets it.
   const ownerId = role === "owner" ? project.ownerId : "";
 
-  return <ProjectView initialProject={{ ...project, ownerId, role }} user={user} />;
+  // The cover goes to the browser as a short link it can keep, not as the
+  // picture's own text (see lib/cover-src.ts).
+  return <ProjectView initialProject={{ ...project, coverUrl: coverSrc(project), ownerId, role }} user={user} />;
 }
