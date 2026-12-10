@@ -7,17 +7,20 @@ import { getInsertActions, type EditorAction } from "@/lib/editor-commands";
 import { insertPageImage } from "@/lib/page-image";
 import { Chip, ChipRow, GroupLabel } from "@/components/ui/Chip";
 
-// Note stays switched off: it has no spec yet (a private note only you see?
-// something inside the page? a comment for collaborators, which V1 leaves out?).
+// Note opens the notes panel: a note on this chapter that is private to its
+// writer, or shared with everyone on the story (editors only). Anyone on the
+// story can write private notes, so Note is not switched off for readers.
 export function InsertGroup({
   editor,
   canEdit = true,
   onLink,
+  onNote,
   onInserted,
 }: {
   editor: Editor | null;
   canEdit?: boolean;
   onLink?: () => void;
+  onNote?: () => void;
   onInserted?: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -55,7 +58,7 @@ export function InsertGroup({
         ? [{ id: "remove-image", label: "Remove image", icon: Trash2, run: () => ed.chain().focus().deleteSelection().run() }]
         : []),
       ...(divider ? [divider] : []),
-      { id: "note", label: "Note", icon: StickyNote, disabled: true, run: () => {} }
+      { id: "note", label: "Note", icon: StickyNote, disabled: !onNote, run: () => onNote?.() }
     );
   }
 

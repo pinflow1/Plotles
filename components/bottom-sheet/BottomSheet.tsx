@@ -16,8 +16,9 @@ import { ChaptersPanel } from "@/components/bottom-sheet/ChaptersPanel";
 import { CollaboratorsPanel } from "@/components/bottom-sheet/CollaboratorsPanel";
 import { OutlinePanel } from "@/components/bottom-sheet/OutlinePanel";
 import { LinkPanel } from "@/components/bottom-sheet/LinkPanel";
+import { NotesPanel } from "@/components/bottom-sheet/NotesPanel";
 
-type Subview = "main" | "chapters" | "collaborators" | "outline" | "link";
+type Subview = "main" | "chapters" | "collaborators" | "outline" | "link" | "notes";
 type CoverState = "idle" | "busy" | "done" | "error";
 
 const COVER_NOTES: Record<CoverState, string | undefined> = {
@@ -147,11 +148,20 @@ export function BottomSheet({
               }}
             />
           )}
+          {subview === "notes" && (
+            <NotesPanel editor={editor} projectId={projectId} chapterId={activeChapterId} onBack={() => setSubview("main")} />
+          )}
 
           {subview === "main" && (
             <>
               <FormatGroup editor={editor} />
-              <InsertGroup editor={editor} canEdit={canEdit} onLink={() => setSubview("link")} onInserted={() => setOpen(false)} />
+              <InsertGroup
+                editor={editor}
+                canEdit={canEdit}
+                onLink={() => setSubview("link")}
+                onNote={() => setSubview("notes")}
+                onInserted={() => setOpen(false)}
+              />
               <NavigateGroup onFind={onFind} onChapters={() => setSubview("chapters")} onOutline={() => setSubview("outline")} />
               <div className="my-4 border-t border-divider" />
               <EnvironmentGroup />

@@ -33,6 +33,7 @@ model User {
   blocksReceived   Block[]  @relation("BlocksReceived")
   reportsMade      Report[] @relation("ReportsMade")
   reportsAbout     Report[] @relation("ReportsAbout")
+  notes            Note[]
 }
 
 model Project {
@@ -71,6 +72,7 @@ model Project {
   logs          WritingLog[]
   collaborationRequests CollaborationRequest[]
   reports       Report[]
+  notes         Note[]
 }
 
 enum ProjectStatus {
@@ -115,6 +117,7 @@ model Chapter {
   orderIndex Int      @default(0)
   wordCount  Int      @default(0)
   updatedAt  DateTime @updatedAt
+  notes      Note[]
 }
 
 enum CollaboratorRole {
@@ -230,4 +233,27 @@ model Report {
   resolvedAt      DateTime?
 
   @@index([status, createdAt])
+}
+
+// A note on a chapter. Private to its writer unless "shared" is on, and then
+// everyone on the story can read it. It sits beside the manuscript, never
+// inside it, so exports and word counts never include it. "quote" is the
+// passage the writer had selected when they wrote it. Created by
+// bootstrap-db-v10.
+model Note {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  chapterId String
+  chapter   Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  quote     String?
+  shared    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([chapterId, shared])
+  @@index([authorId])
 }
