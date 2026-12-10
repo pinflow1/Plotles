@@ -18,6 +18,8 @@
     "@liveblocks/react-tiptap": "^2.13.0",
     "@prisma/client": "^5.20.0",
     "@tiptap/extension-color": "^2.8.0",
+    "@tiptap/extension-image": "^2.8.0",
+    "@tiptap/extension-link": "^2.8.0",
     "@tiptap/extension-placeholder": "^2.8.0",
     "@tiptap/extension-text-align": "^2.8.0",
     "@tiptap/extension-text-style": "^2.8.0",
