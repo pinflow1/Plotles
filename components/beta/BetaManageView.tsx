@@ -9,8 +9,8 @@ import type { BetaOverview } from "@/lib/beta-types";
 import { NewRoundForm } from "@/components/beta/NewRoundForm";
 import { ReadersSection } from "@/components/beta/ReadersSection";
 
-// The owner's beta-reading screen: send a round, see what has been sent, and
-// manage who can read.
+// The owner's beta-reading screen: send a round, see what has been sent and
+// what readers said, and manage who can read.
 export function BetaManageView({ projectId, title }: { projectId: string; title: string }) {
   const router = useRouter();
   const [data, setData] = useState<BetaOverview | null>(null);
@@ -92,6 +92,15 @@ export function BetaManageView({ projectId, title }: { projectId: string; title:
                         {formatWordCount(r.chapters.reduce((sum, c) => sum + c.wordCount, 0))}
                       </div>
                       {r.note && <p className="mt-2 whitespace-pre-wrap text-sm text-text">{r.note}</p>}
+                      <button
+                        onClick={() => router.push(`/projects/${projectId}/beta/rounds/${r.id}`)}
+                        className="mt-3 w-full rounded-xl bg-active py-2.5 text-sm font-medium text-text"
+                      >
+                        Feedback
+                        {r.feedback && r.feedback.total > 0
+                          ? ` · ${r.feedback.total}${r.feedback.open > 0 ? ` (${r.feedback.open} open)` : ""}`
+                          : ""}
+                      </button>
                     </div>
                   ))}
                 </div>
