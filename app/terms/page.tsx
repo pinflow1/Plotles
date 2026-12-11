@@ -45,6 +45,18 @@ export default function TermsPage() {
             "Text you write in someone else’s story stays part of that story, even if you later leave or delete your account. The story’s owner decides what happens to it.",
             "If you own a story and delete it, it’s deleted for everyone who had access.",
             "On anonymous stories, writers appear under a generic name. Don’t try to work out who someone is. If you do see a real name (an owner can, when a writer chose to give one), keep it to yourself.",
+            "A note you write on a chapter is private to you unless you choose to share it, and only owners and editors can. A shared note can be read by every writer on that story.",
+          ]}
+        />
+      </Section>
+
+      <Section title="Beta reading">
+        <BulletList
+          items={[
+            "A story’s owner can send readers a frozen copy of chosen chapters. Readers can read it and can’t change the story.",
+            "If you’re invited to read, you’re trusted with unpublished work. Read it in Plotless only, and don’t copy, share or repost any of it.",
+            "Plotless can’t stop screenshots or copying, so this depends on readers keeping their word. A reader can stop at any time, and the owner can end a reader’s access at any time.",
+            "The frozen copies are kept with the story, and are deleted when the story or the owner’s account is deleted.",
           ]}
         />
       </Section>

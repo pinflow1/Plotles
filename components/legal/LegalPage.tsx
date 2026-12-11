@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 // One place for the contact address and the "last updated" date, so a change
 // shows up on every legal page (and in Settings) at once.
 export const SUPPORT_EMAIL = "edgepro63@gmail.com";
-export const LEGAL_UPDATED = "December 1, 2026";
+export const LEGAL_UPDATED = "December 11, 2026";
 
 const linkClass = "text-text underline underline-offset-2";
 
