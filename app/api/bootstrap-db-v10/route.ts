@@ -9,10 +9,10 @@ import { getAdminUserId } from "@/lib/admin";
 // uses it is deployed, and safe to run twice. Delete this file once it has run
 // successfully.
 //
-// Visit: /api/bootstrap-db-v10 while signed in as the moderator account (the
-// one named in ADMIN_EMAILS). The ?secret=<your JWT_SECRET value> way from the
-// earlier versions also works, but it leaves the secret in your browser
-// history, so signing in is better.
+// Visit: /api/bootstrap-db-v10?secret=<your JWT_SECRET value>, or open
+// /api/bootstrap-db-v10 while signed in as the moderator account (the one
+// named in ADMIN_EMAILS). A refused secret says why. The secret is read as it
+// arrives, so write & # and % in it as %26 %23 %25.
 
 function fk(table: string, column: string, ref: string) {
   return `DO $$ BEGIN
@@ -57,10 +57,19 @@ const CHECK_SQL = `
 `;
 
 export async function GET(req: NextRequest) {
-  const secret = req.nextUrl.searchParams.get("secret");
-  const bySecret = !!secret && secret === process.env.JWT_SECRET;
+  const given = req.nextUrl.searchParams.get("secret")?.trim() ?? "";
+  const expected = process.env.JWT_SECRET ?? "";
+  // A + typed into an address arrives as a space, and a secret can contain one.
+  const bySecret = !!expected && !!given && (given === expected || given.replace(/ /g, "+") === expected);
+
   if (!bySecret && !(await getAdminUserId())) {
-    return NextResponse.json({ error: "Sign in as the moderator account first, then open this address again." }, { status: 401 });
+    const env = process.env.VERCEL_ENV ?? "unknown";
+    const error = !given
+      ? "Add ?secret= followed by your JWT_SECRET to the address, or sign in as the moderator account."
+      : !expected
+        ? `This ${env} deployment has no JWT_SECRET. Add it in Vercel for that environment, then redeploy.`
+        : `That secret does not match this ${env} deployment's JWT_SECRET. If you changed it in Vercel after this deployment was built, redeploy first. Write & # and % in the secret as %26 %23 %25.`;
+    return NextResponse.json({ error }, { status: 401 });
   }
 
   const done: string[] = [];
