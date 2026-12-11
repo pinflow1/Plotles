@@ -34,6 +34,7 @@ model User {
   reportsMade      Report[] @relation("ReportsMade")
   reportsAbout     Report[] @relation("ReportsAbout")
   notes            Note[]
+  betaReadings     BetaReader[]
 }
 
 model Project {
@@ -73,6 +74,8 @@ model Project {
   collaborationRequests CollaborationRequest[]
   reports       Report[]
   notes         Note[]
+  betaRounds    BetaRound[]
+  betaReaders   BetaReader[]
 }
 
 enum ProjectStatus {
@@ -256,4 +259,50 @@ model Note {
 
   @@index([chapterId, shared])
   @@index([authorId])
+}
+
+// Beta reading. The story's owner sends frozen copies of chosen chapters (a
+// "round") to readers, who can read them and never change them. Sending again
+// after revising makes the next round. Chapter text is kept as JSON blocks
+// (see lib/export/book.ts). These tables are created the first time they are
+// needed (see lib/beta.ts).
+model BetaRound {
+  id          String        @id @default(cuid())
+  projectId   String
+  project     Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  number      Int
+  note        String?
+  createdById String
+  createdAt   DateTime      @default(now())
+  chapters    BetaChapter[]
+
+  @@unique([projectId, number])
+}
+
+model BetaChapter {
+  id         String    @id @default(cuid())
+  roundId    String
+  round      BetaRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  title      String
+  orderIndex Int
+  wordCount  Int       @default(0)
+  content    String
+
+  @@index([roundId])
+}
+
+// A reader on a story. status is link (a private link nobody has used yet, so
+// userId is empty) | invited | active | declined | revoked.
+model BetaReader {
+  id        String    @id @default(cuid())
+  projectId String
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String?   @unique
+  status    String    @default("invited")
+  createdAt DateTime  @default(now())
+  joinedAt  DateTime?
+
+  @@unique([projectId, userId])
 }
