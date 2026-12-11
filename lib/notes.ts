@@ -48,14 +48,55 @@ export async function toNoteOut(rows: NoteRow[], viewer: Viewer): Promise<NoteOu
   });
 }
 
+// The notes table is created the first time it is needed, so there is no
+// separate database update to run. Every statement is safe to repeat.
+function fk(column: string, ref: string) {
+  return `DO $$ BEGIN
+    ALTER TABLE "Note" ADD CONSTRAINT "Note_${column}_fkey" FOREIGN KEY ("${column}") REFERENCES "${ref}"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  EXCEPTION WHEN duplicate_object THEN NULL; END $$`;
+}
+
+const CREATE_NOTE_TABLE = [
+  `CREATE TABLE IF NOT EXISTS "Note" (
+    "id" TEXT NOT NULL,
+    "projectId" TEXT NOT NULL,
+    "chapterId" TEXT NOT NULL,
+    "authorId" TEXT NOT NULL,
+    "body" TEXT NOT NULL,
+    "quote" TEXT,
+    "shared" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "Note_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE INDEX IF NOT EXISTS "Note_chapterId_shared_idx" ON "Note"("chapterId", "shared")`,
+  `CREATE INDEX IF NOT EXISTS "Note_authorId_idx" ON "Note"("authorId")`,
+  fk("projectId", "Project"),
+  fk("chapterId", "Chapter"),
+  fk("authorId", "User"),
+];
+
+function tableMissing(err: unknown): boolean {
+  return !!err && typeof err === "object" && "code" in err && (err as { code?: string }).code === "P2021";
+}
+
 /**
- * The notes table comes from a one-time database update (bootstrap-db-v10).
- * Until it has run, say so instead of failing with a bare server error.
+ * Runs a notes request. If it fails because the notes table does not exist yet,
+ * the table is created and the request runs once more. Callers have already
+ * checked who is asking, so only a signed-in member of a story can ever set
+ * this off, and nothing was written by the attempt that failed.
  */
-export function notesNotReady(err: unknown): NextResponse | null {
-  const code = err && typeof err === "object" && "code" in err ? (err as { code?: string }).code : undefined;
-  if (code === "P2021" || code === "P2022") {
-    return NextResponse.json({ error: "Notes need a one-time database update first (bootstrap-db-v10)." }, { status: 503 });
+export async function withNotesTable(run: () => Promise<NextResponse>): Promise<NextResponse> {
+  try {
+    return await run();
+  } catch (err) {
+    if (!tableMissing(err)) throw err;
   }
-  return null;
+  try {
+    for (const sql of CREATE_NOTE_TABLE) await prisma.$executeRawUnsafe(sql);
+  } catch (err) {
+    const why = err instanceof Error ? err.message : "unknown error";
+    return NextResponse.json({ error: `Notes could not be set up yet: ${why}` }, { status: 503 });
+  }
+  return run();
 }

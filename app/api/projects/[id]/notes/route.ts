@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth";
 import { canEdit, getProjectRole, isOwner } from "@/lib/access";
 import { blockedWith } from "@/lib/blocks";
-import { NOTE_SELECT, notesNotReady, toNoteOut } from "@/lib/notes";
+import { NOTE_SELECT, toNoteOut, withNotesTable } from "@/lib/notes";
 import { NOTE_BODY_MAX, NOTE_QUOTE_MAX, NOTES_PER_CHAPTER_MAX } from "@/lib/note-types";
 
 // Notes on a chapter. A note is private to its writer unless they share it,
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     return NextResponse.json({ error: "Chapter not found." }, { status: 404 });
   }
 
-  try {
+  return withNotesTable(async () => {
     const [project, hidden] = await Promise.all([
       prisma.project.findUnique({ where: { id: params.id }, select: { collaborationMode: true } }),
       blockedWith(userId),
@@ -46,11 +46,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       mode: project?.collaborationMode ?? "solo",
     });
     return NextResponse.json({ notes, canShare: canEdit(role) });
-  } catch (err) {
-    const notReady = notesNotReady(err);
-    if (notReady) return notReady;
-    throw err;
-  }
+  });
 }
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
@@ -76,7 +72,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return NextResponse.json({ error: "Chapter not found." }, { status: 404 });
   }
 
-  try {
+  return withNotesTable(async () => {
     const count = await prisma.note.count({ where: { chapterId, authorId: userId } });
     if (count >= NOTES_PER_CHAPTER_MAX) {
       return NextResponse.json({ error: "You have a lot of notes on this chapter already. Delete some first." }, { status: 400 });
@@ -95,9 +91,5 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       mode: project?.collaborationMode ?? "solo",
     });
     return NextResponse.json({ note }, { status: 201 });
-  } catch (err) {
-    const notReady = notesNotReady(err);
-    if (notReady) return notReady;
-    throw err;
-  }
+  });
 }

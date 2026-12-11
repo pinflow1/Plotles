@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth";
 import { canEdit, getProjectRole, isOwner } from "@/lib/access";
-import { notesNotReady } from "@/lib/notes";
+import { withNotesTable } from "@/lib/notes";
 
 type Ctx = { params: { id: string; noteId: string } };
 
@@ -20,7 +20,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     return NextResponse.json({ error: "Only editors can share a note with collaborators." }, { status: 403 });
   }
 
-  try {
+  return withNotesTable(async () => {
     const note = await prisma.note.findFirst({ where: { id: params.noteId, projectId: params.id }, select: { authorId: true } });
     if (!note) return NextResponse.json({ error: "Not found." }, { status: 404 });
     if (note.authorId !== userId) {
@@ -28,11 +28,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     }
     await prisma.note.update({ where: { id: params.noteId }, data: { shared: data.shared } });
     return NextResponse.json({ ok: true });
-  } catch (err) {
-    const notReady = notesNotReady(err);
-    if (notReady) return notReady;
-    throw err;
-  }
+  });
 }
 
 // A writer can delete their own notes. The story's owner can also delete a
@@ -43,7 +39,7 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
   const role = await getProjectRole(userId, params.id);
   if (!role) return NextResponse.json({ error: "Not found." }, { status: 404 });
 
-  try {
+  return withNotesTable(async () => {
     const note = await prisma.note.findFirst({
       where: { id: params.noteId, projectId: params.id },
       select: { authorId: true, shared: true },
@@ -53,9 +49,5 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
     if (!allowed) return NextResponse.json({ error: "You cannot delete this note." }, { status: 403 });
     await prisma.note.delete({ where: { id: params.noteId } });
     return new NextResponse(null, { status: 204 });
-  } catch (err) {
-    const notReady = notesNotReady(err);
-    if (notReady) return notReady;
-    throw err;
-  }
+  });
 }

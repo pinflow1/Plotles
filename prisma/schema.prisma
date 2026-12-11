@@ -238,8 +238,8 @@ model Report {
 // A note on a chapter. Private to its writer unless "shared" is on, and then
 // everyone on the story can read it. It sits beside the manuscript, never
 // inside it, so exports and word counts never include it. "quote" is the
-// passage the writer had selected when they wrote it. Created by
-// bootstrap-db-v10.
+// passage the writer had selected when they wrote it. The table is created
+// the first time it is needed (see withNotesTable in lib/notes.ts).
 model Note {
   id        String   @id @default(cuid())
   projectId String
