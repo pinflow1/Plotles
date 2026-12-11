@@ -1,15 +1,13 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { DEFAULT_FONT_ID, FONTS, fontStack, isFontId } from "@/lib/fonts";
 
-export type FontChoice = "serif" | "serif-classic" | "sans";
+// An id from the catalog in lib/fonts.ts.
+export type FontChoice = string;
 export type LineSpacing = "compact" | "comfortable" | "spacious";
 
-export const FONT_LABELS: Record<FontChoice, string> = {
-  serif: "Fraunces",
-  "serif-classic": "Source Serif",
-  sans: "Clean Sans",
-};
+export const FONT_LABELS: Record<string, string> = Object.fromEntries(FONTS.map((f) => [f.id, f.label]));
 
 export const LINE_SPACING_VALUES: Record<LineSpacing, string> = {
   compact: "1.35",
@@ -22,7 +20,7 @@ const MAX_SIZE = 24;
 const STORAGE_KEY = "plotless-writing-prefs";
 
 type Persisted = { fontFamily: FontChoice; textSize: number; lineSpacing: LineSpacing };
-const DEFAULTS: Persisted = { fontFamily: "serif", textSize: 17, lineSpacing: "comfortable" };
+const DEFAULTS: Persisted = { fontFamily: DEFAULT_FONT_ID, textSize: 17, lineSpacing: "comfortable" };
 
 type EditorPreferencesValue = Persisted & {
   focusMode: boolean;
@@ -42,7 +40,11 @@ export function EditorPreferencesProvider({ children }: { children: React.ReactN
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) setPrefs({ ...DEFAULTS, ...JSON.parse(saved) });
+      if (saved) {
+        const parsed = JSON.parse(saved) ?? {};
+        // A font that was saved but is no longer in the catalog falls back to the default.
+        setPrefs({ ...DEFAULTS, ...parsed, fontFamily: isFontId(parsed.fontFamily) ? parsed.fontFamily : DEFAULT_FONT_ID });
+      }
     } catch {
       // ignore malformed storage
     }
@@ -50,14 +52,11 @@ export function EditorPreferencesProvider({ children }: { children: React.ReactN
 
   // Push the writing-environment prefs onto the CSS variables the
   // manuscript's typography reads, same as the prototype.
-  const SYSTEM_SANS_STACK = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif';
   useEffect(() => {
     const root = document.documentElement.style;
     root.setProperty("--ms-size", `${prefs.textSize}px`);
     root.setProperty("--ms-lh", LINE_SPACING_VALUES[prefs.lineSpacing]);
-    const fontVar =
-      prefs.fontFamily === "serif" ? "var(--font-fraunces)" : prefs.fontFamily === "serif-classic" ? "var(--font-source-serif)" : SYSTEM_SANS_STACK;
-    root.setProperty("--manuscript-font", fontVar);
+    root.setProperty("--manuscript-font", fontStack(prefs.fontFamily));
   }, [prefs]);
 
   const persist = useCallback((next: Persisted) => {

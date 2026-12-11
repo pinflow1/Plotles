@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
-import { AlignLeft, AlignCenter, AlignRight, AlignJustify } from "lucide-react";
-import { FONT_LABELS, LINE_SPACING_VALUES, type FontChoice, type LineSpacing, useEditorPreferences } from "@/lib/editor-preferences";
+import { AlignLeft, AlignCenter, AlignRight, AlignJustify, Check } from "lucide-react";
+import { LINE_SPACING_VALUES, type LineSpacing, useEditorPreferences } from "@/lib/editor-preferences";
+import { FONT_GROUPS, FONTS, fontLabel } from "@/lib/fonts";
 import { useTheme } from "@/lib/theme-context";
 import { Stepper } from "@/components/ui/Stepper";
 import { Segmented } from "@/components/ui/Segmented";
@@ -25,8 +27,6 @@ const SWATCHES: Record<"light" | "dark", { value: string; name: string }[]> = {
   ],
 };
 
-const FONT_CHOICES: FontChoice[] = ["serif", "serif-classic", "sans"];
-const FONT_PREVIEW_CLASS: Record<FontChoice, string> = { serif: "font-serif", "serif-classic": "font-serif-classic", sans: "font-sans" };
 const ALIGN_OPTIONS = [
   { value: "left", icon: AlignLeft },
   { value: "center", icon: AlignCenter },
@@ -51,21 +51,10 @@ export function TextAppearanceGroup({
 
   return (
     <div className="space-y-0.5">
-      <Accordion id="font" label="Font" open={openAccordion === "font"} onToggle={toggle} value={FONT_LABELS[fontFamily]}>
-        <div className="grid grid-cols-3 gap-2 pb-2">
-          {FONT_CHOICES.map((f) => (
-            <button
-              key={f}
-              onClick={() => setFontFamily(f)}
-              className={`flex flex-col items-center gap-1 rounded-lg border py-2.5 transition-colors ${
-                fontFamily === f ? "border-text" : "border-divider"
-              }`}
-            >
-              <span className={`text-lg ${FONT_PREVIEW_CLASS[f]}`}>Aa</span>
-              <span className="text-[10px] text-text-soft">{FONT_LABELS[f]}</span>
-            </button>
-          ))}
-        </div>
+      <Accordion id="font" label="Font" open={openAccordion === "font"} onToggle={toggle} value={fontLabel(fontFamily)}>
+        {/* Each name is drawn in its own typeface, so a font can be picked by how it looks. Tapping one
+            applies it to the manuscript at once. */}
+        <FontList open={openAccordion === "font"} current={fontFamily} onPick={(id) => setFontFamily(id)} />
       </Accordion>
 
       <Row label="Text Size">
@@ -121,6 +110,71 @@ export function TextAppearanceGroup({
   );
 }
 
+// The font list. Each name is set in its own typeface, but only once its row is near the visible part
+// of the list: a browser downloads a font the first time something is drawn in it, so switching every
+// name on together would fetch every font just to open this list. Rows further down switch on as they
+// are scrolled towards, and the browser keeps what it has already fetched.
+function FontList({ open, current, onPick }: { open: boolean; current: string; onPick: (id: string) => void }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState<Record<string, true>>({});
+
+  // Watches the rows only while the Font section is open, so a closed panel never starts a download.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!open || !list || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries, obs) => {
+        const ids: string[] = [];
+        entries.forEach((entry) => {
+          const id = (entry.target as HTMLElement).dataset.fontId;
+          if (!entry.isIntersecting || !id) return;
+          ids.push(id);
+          obs.unobserve(entry.target);
+        });
+        if (ids.length === 0) return;
+        setNear((prev) => {
+          const fresh = ids.filter((id) => !prev[id]);
+          if (fresh.length === 0) return prev;
+          const next = { ...prev };
+          fresh.forEach((id) => {
+            next[id] = true;
+          });
+          return next;
+        });
+      },
+      { root: list, rootMargin: "96px 0px" },
+    );
+    list.querySelectorAll("[data-font-id]").forEach((row) => observer.observe(row));
+    return () => observer.disconnect();
+  }, [open]);
+
+  // No taller than the 140px the Accordion shows of what is inside it. A taller list had its last rows
+  // below that edge, where they could never be scrolled into view.
+  return (
+    <div ref={listRef} className="max-h-[140px] overflow-y-auto overscroll-contain pb-2">
+      {FONT_GROUPS.map((g) => (
+        <div key={g.id}>
+          <p className="px-2 pb-1 pt-3 text-[10px] uppercase tracking-[0.1em] text-text-soft">{g.label}</p>
+          {FONTS.filter((f) => f.group === g.id).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              data-font-id={f.id}
+              onClick={() => onPick(f.id)}
+              className={`flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm active:bg-active ${
+                current === f.id ? "text-text" : "text-text-soft"
+              }`}
+            >
+              <span style={near[f.id] ? { fontFamily: f.stack } : undefined}>{f.label}</span>
+              {current === f.id && <Check size={14} strokeWidth={1.8} />}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between py-2.5">
@@ -128,4 +182,4 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       {children}
     </div>
   );
-          }
+}
