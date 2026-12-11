@@ -5,7 +5,8 @@ import { requireOwner, withBetaTables } from "@/lib/beta";
 import type { BetaOverview, BetaReaderStatus } from "@/lib/beta-types";
 
 // Everything on the owner's beta-reading screen: the story's chapters to
-// choose from, the rounds already sent, and the readers.
+// choose from, the rounds already sent (with how much feedback each has), and
+// the readers.
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
@@ -19,7 +20,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   });
 
   return withBetaTables(async () => {
-    const [rounds, readers] = await Promise.all([
+    const [rounds, readers, counts] = await Promise.all([
       prisma.betaRound.findMany({
         where: { projectId: params.id },
         orderBy: { number: "desc" },
@@ -36,11 +37,28 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         orderBy: { createdAt: "desc" },
         select: { id: true, status: true, token: true, createdAt: true, joinedAt: true, user: { select: { penName: true } } },
       }),
+      prisma.betaFeedback.groupBy({
+        by: ["roundId", "addressed"],
+        where: { round: { projectId: params.id } },
+        _count: { _all: true },
+      }),
     ]);
+
+    const tally = new Map<string, { total: number; open: number }>();
+    for (const c of counts) {
+      const t = tally.get(c.roundId) ?? { total: 0, open: 0 };
+      t.total += c._count._all;
+      if (!c.addressed) t.open += c._count._all;
+      tally.set(c.roundId, t);
+    }
 
     const overview: BetaOverview = {
       chapters,
-      rounds: rounds.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
+      rounds: rounds.map((r) => ({
+        ...r,
+        createdAt: r.createdAt.toISOString(),
+        feedback: tally.get(r.id) ?? { total: 0, open: 0 },
+      })),
       readers: readers.map((r) => ({
         id: r.id,
         status: r.status as BetaReaderStatus,

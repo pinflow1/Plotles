@@ -5,9 +5,11 @@ import { getProjectRole, isOwner } from "@/lib/access";
 import { foreignKey, withLazyTables } from "@/lib/lazy-tables";
 import { ANONYMOUS_MODES, ANONYMOUS_OWNER_LABEL } from "@/lib/anonymous";
 import { runsToText, type Block } from "@/lib/export/book";
+import type { BetaFeedbackKind, BetaFeedbackOut } from "@/lib/beta-types";
 
 // The beta-reading tables are created the first time they are needed (see
-// lib/lazy-tables.ts). Every statement is safe to repeat.
+// lib/lazy-tables.ts). Every statement is safe to repeat, so tables added later
+// are created the next time one is missing.
 const CREATE_BETA_TABLES = [
   `CREATE TABLE IF NOT EXISTS "BetaRound" (
     "id" TEXT NOT NULL,
@@ -41,10 +43,42 @@ const CREATE_BETA_TABLES = [
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "BetaReader_token_key" ON "BetaReader"("token")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "BetaReader_projectId_userId_key" ON "BetaReader"("projectId", "userId")`,
+  `CREATE TABLE IF NOT EXISTS "BetaFeedback" (
+    "id" TEXT NOT NULL,
+    "roundId" TEXT NOT NULL,
+    "chapterId" TEXT,
+    "authorId" TEXT NOT NULL,
+    "kind" TEXT NOT NULL,
+    "body" TEXT NOT NULL,
+    "quote" TEXT,
+    "blockIndex" INTEGER,
+    "startOffset" INTEGER,
+    "endOffset" INTEGER,
+    "addressed" BOOLEAN NOT NULL DEFAULT false,
+    "reply" TEXT,
+    "repliedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "BetaFeedback_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE INDEX IF NOT EXISTS "BetaFeedback_roundId_idx" ON "BetaFeedback"("roundId")`,
+  `CREATE INDEX IF NOT EXISTS "BetaFeedback_chapterId_idx" ON "BetaFeedback"("chapterId")`,
+  `CREATE TABLE IF NOT EXISTS "BetaChapterRead" (
+    "id" TEXT NOT NULL,
+    "chapterId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "BetaChapterRead_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "BetaChapterRead_chapterId_userId_key" ON "BetaChapterRead"("chapterId", "userId")`,
   foreignKey("BetaRound", "projectId", "Project"),
   foreignKey("BetaChapter", "roundId", "BetaRound"),
   foreignKey("BetaReader", "projectId", "Project"),
   foreignKey("BetaReader", "userId", "User"),
+  foreignKey("BetaFeedback", "roundId", "BetaRound"),
+  foreignKey("BetaFeedback", "chapterId", "BetaChapter"),
+  foreignKey("BetaFeedback", "authorId", "User"),
+  foreignKey("BetaChapterRead", "chapterId", "BetaChapter"),
+  foreignKey("BetaChapterRead", "userId", "User"),
 ];
 
 export function withBetaTables(run: () => Promise<NextResponse>): Promise<NextResponse> {
@@ -85,4 +119,46 @@ export function countWords(blocks: Block[]): number {
     if (text) words += text.split(/\s+/).length;
   }
   return words;
+}
+
+// Feedback rows as the routes read them, and as screens receive them.
+export const FEEDBACK_SELECT = {
+  id: true,
+  roundId: true,
+  chapterId: true,
+  kind: true,
+  body: true,
+  quote: true,
+  blockIndex: true,
+  startOffset: true,
+  endOffset: true,
+  addressed: true,
+  reply: true,
+  repliedAt: true,
+  createdAt: true,
+} as const;
+
+type FeedbackRow = {
+  id: string;
+  roundId: string;
+  chapterId: string | null;
+  kind: string;
+  body: string;
+  quote: string | null;
+  blockIndex: number | null;
+  startOffset: number | null;
+  endOffset: number | null;
+  addressed: boolean;
+  reply: string | null;
+  repliedAt: Date | null;
+  createdAt: Date;
+};
+
+export function toFeedbackOut(r: FeedbackRow): BetaFeedbackOut {
+  return {
+    ...r,
+    kind: r.kind as BetaFeedbackKind,
+    repliedAt: r.repliedAt ? r.repliedAt.toISOString() : null,
+    createdAt: r.createdAt.toISOString(),
+  };
 }
