@@ -37,6 +37,7 @@ export async function GET() {
         invitations.push({ readerId: r.id, title: r.project.title, owner, invitedAt: r.createdAt.toISOString() });
       } else {
         readings.push({
+          readerId: r.id,
           projectId: r.project.id,
           title: r.project.title,
           owner,

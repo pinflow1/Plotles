@@ -37,5 +37,12 @@ export type BetaOverview = {
 
 // What a reader sees.
 export type BetaInvitationOut = { readerId: string; title: string; owner: string; invitedAt: string };
-export type BetaReadingOut = { projectId: string; title: string; owner: string; rounds: number; latestRound: number | null };
+export type BetaReadingOut = {
+  readerId: string;
+  projectId: string;
+  title: string;
+  owner: string;
+  rounds: number;
+  latestRound: number | null;
+};
 export type BetaStoryOut = { title: string; owner: string; rounds: BetaRoundOut[] };

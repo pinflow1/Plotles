@@ -9,14 +9,16 @@ import { Avatar } from "@/components/ui/Avatar";
 import { NavDrawer } from "@/components/navigation/NavDrawer";
 import { MyCollaborationsTab } from "@/components/collaborate/MyCollaborationsTab";
 import { RequestsTab } from "@/components/collaborate/RequestsTab";
+import { ReadingTab } from "@/components/collaborate/ReadingTab";
 
-type Tab = "writers" | "stories" | "mine" | "requests";
+type Tab = "writers" | "stories" | "mine" | "requests" | "reading";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "writers", label: "Find Writers" },
   { id: "stories", label: "Find Stories" },
   { id: "mine", label: "My Collaborations" },
   { id: "requests", label: "Requests" },
+  { id: "reading", label: "Beta Reading" },
 ];
 type Writer = { id: string; penName: string; avatarUrl: string | null; bio: string | null; genres: string[]; interests: string[] };
 type DiscoverProject = {
@@ -198,6 +200,8 @@ export function CollaborateView({ user }: { user: { penName: string; avatarUrl: 
           <MyCollaborationsTab onShowRequests={() => setTab("requests")} />
         ) : tab === "requests" ? (
           <RequestsTab onWaitingChange={setWaiting} />
+        ) : tab === "reading" ? (
+          <ReadingTab />
         ) : stories === null ? (
           <p className="px-1 text-sm text-text-soft">Loading…</p>
         ) : stories.length === 0 ? (

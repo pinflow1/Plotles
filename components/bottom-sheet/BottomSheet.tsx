@@ -172,6 +172,14 @@ export function BottomSheet({
                 onCover={canEdit ? () => coverInputRef.current?.click() : null}
                 coverBusy={coverState === "busy"}
                 coverNote={COVER_NOTES[coverState]}
+                onBeta={
+                  isOwner
+                    ? () => {
+                        setOpen(false);
+                        router.push(`/projects/${projectId}/beta`);
+                      }
+                    : null
+                }
                 onExport={
                   canEdit
                     ? () => {
