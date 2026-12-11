@@ -10,6 +10,8 @@ export async function GET(_req: NextRequest) {
     prisma.project.findMany({
       where: {
         collaborationMode: { in: ["public", "public_anonymous"] },
+        // A story a moderator has hidden (see /admin/reports) isn't listed.
+        moderationHidden: false,
         access: { none: { userId } },
       },
       select: {
