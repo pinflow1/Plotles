@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
-import { getSessionUserId } from "@/lib/auth";
+import { readSessionUserId } from "@/lib/auth";
 
 export default async function RootPage() {
-  const userId = await getSessionUserId();
+  // The installed app opens here, so this makes no database trip: the cookie decides where to
+  // go, and /dashboard checks the account itself, sending a suspended or deleted writer to /login.
+  const userId = await readSessionUserId();
   redirect(userId ? "/dashboard" : "/login");
 }
