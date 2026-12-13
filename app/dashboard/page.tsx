@@ -1,22 +1,24 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getSessionUserId } from "@/lib/auth";
+import { activeProfile, readSessionUserId } from "@/lib/auth";
 import { getWritingDays } from "@/lib/streak";
 import { computePace } from "@/lib/pace";
 import { coverSrc } from "@/lib/cover-src";
 import { DashboardView } from "@/components/dashboard/DashboardView";
 
 export default async function DashboardPage() {
-  const userId = await getSessionUserId();
+  const userId = await readSessionUserId();
   if (!userId) redirect("/login?next=/dashboard");
 
-  const [access, user, days, invitations, recentIdeas] = await Promise.all([
+  // The writer's own row carries the account check (suspendedAt, see activeProfile), so it is made
+  // in the same batch as everything else instead of in a trip of its own ahead of it.
+  const [access, account, days, invitations, recentIdeas] = await Promise.all([
     prisma.projectAccess.findMany({
       where: { userId },
       select: { role: true, project: { include: { chapters: true, _count: { select: { access: true } } } } },
       orderBy: { project: { updatedAt: "desc" } },
     }),
-    prisma.user.findUnique({ where: { id: userId }, select: { penName: true, avatarUrl: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { penName: true, avatarUrl: true, suspendedAt: true } }),
     getWritingDays(userId),
     prisma.collaborationRequest.findMany({
       where: { recipientId: userId, status: "pending" },
@@ -33,7 +35,8 @@ export default async function DashboardPage() {
     // Just a glance at the latest few — the Ideas page holds the rest.
     prisma.idea.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 3 }),
   ]);
-  if (!user) redirect("/login");
+  const user = activeProfile(account);
+  if (!user) redirect("/login?next=/dashboard");
 
   const projects = access.map((a) => ({
     ...a.project,

@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getSessionUserId } from "@/lib/auth";
+import { activeProfile, readSessionUserId } from "@/lib/auth";
 import { getProjectRole } from "@/lib/access";
 import { Room } from "@/components/editor/Room";
 import { EditorView } from "@/components/editor/EditorView";
@@ -12,20 +12,21 @@ export default async function EditorPage({
   params: { projectId: string };
   searchParams: { chapter?: string };
 }) {
-  const userId = await getSessionUserId();
+  const userId = await readSessionUserId();
   if (!userId) redirect(`/login?next=/editor/${params.projectId}`);
 
-  const role = await getProjectRole(userId, params.projectId);
-  if (!role) notFound();
-
-  let project, user;
+  // One batch instead of three trips in a row: the permission check, the story, and the writer's own
+  // row (which carries the account check, see activeProfile). A story the writer isn't in is read too
+  // and thrown away unseen: notFound() below sends them the same 404 as before.
+  let role, project, account;
   try {
-    [project, user] = await Promise.all([
+    [role, project, account] = await Promise.all([
+      getProjectRole(userId, params.projectId),
       prisma.project.findUnique({
         where: { id: params.projectId },
         include: { chapters: { orderBy: { orderIndex: "asc" } } },
       }),
-      prisma.user.findUnique({ where: { id: userId }, select: { penName: true, avatarUrl: true } }),
+      prisma.user.findUnique({ where: { id: userId }, select: { penName: true, avatarUrl: true, suspendedAt: true } }),
     ]);
   } catch (err) {
     console.error("EditorPage data fetch failed:", err);
@@ -38,7 +39,9 @@ export default async function EditorPage({
     );
   }
 
-  if (!project || !user) notFound();
+  const user = activeProfile(account);
+  if (!user) redirect(`/login?next=/editor/${params.projectId}`);
+  if (!role || !project) notFound();
   if (project.chapters.length === 0) redirect("/dashboard");
 
   const requested = searchParams.chapter ? project.chapters.find((c) => c.id === searchParams.chapter) : undefined;
