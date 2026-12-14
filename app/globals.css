@@ -26,6 +26,7 @@
      in tailwind.config.ts. */
   --strong-rgb: 17 17 17;
   --text-soft-rgb: 142 142 142;
+  --text-rgb: 36 36 36;
 
   /* Writing-environment preferences — updated at runtime by EditorPreferencesProvider */
   --ms-size: 17px;
@@ -45,6 +46,7 @@
   --on-strong: var(--deep);
 
   --strong-rgb: 216 210 196;
+  --text-rgb: 216 210 196;
 }
 
 * {
@@ -91,5 +93,247 @@ textarea:focus-visible {
   }
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* ── Popups ──────────────────────────────────────────────────────────────────
+   One look for every pop-up (components/ui/Popup.tsx): a soft rounded card
+   with a glowing icon tile on its top edge, a serif title, a quiet line of
+   text and pill buttons. Brand colours only — no accent — and every colour
+   comes from the theme variables above, so light and dark both follow. */
+
+:root {
+  --pop-top: #e6e1d6; /* clay, a touch lighter, as if lit from above */
+  --pop-bottom: #d8d2c4; /* clay */
+  --pop-line: rgba(36, 36, 36, 0.09);
+  --pop-sheen: rgba(255, 255, 255, 0.55);
+  --pop-halo: rgba(255, 255, 255, 0.5);
+  --pop-lift: 0 34px 60px -24px rgba(17, 17, 17, 0.5), 0 14px 28px -14px rgba(17, 17, 17, 0.28);
+}
+
+.dark {
+  --pop-top: #2c2c2c;
+  --pop-bottom: #1e1e1e;
+  --pop-line: rgba(216, 210, 196, 0.1);
+  --pop-sheen: rgba(216, 210, 196, 0.1);
+  --pop-halo: rgba(216, 210, 196, 0.1);
+  --pop-lift: 0 34px 60px -24px rgba(0, 0, 0, 0.85), 0 14px 28px -14px rgba(0, 0, 0, 0.6);
+}
+
+.pl-pop-root {
+  position: fixed;
+  inset: 0;
+  z-index: 70; /* above the menu drawer and the writing-controls sheet (50) */
+}
+
+.pl-pop-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay);
+  touch-action: none;
+  animation: pl-pop-fade 200ms ease backwards;
+}
+
+/* Lays the card out; the card is the only part that takes taps. */
+.pl-pop-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 44px) 12px 12px; /* the top gap is room for the icon tile */
+  pointer-events: none;
+}
+.pl-pop-wrap[data-placement="bottom"] {
+  align-items: flex-end;
+}
+.pl-pop-wrap[data-placement="center"] {
+  align-items: center;
+}
+
+.pl-pop-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 400px;
+  max-height: 100%;
+  border-radius: 32px;
+  color: var(--text);
+  background-color: var(--pop-bottom);
+  background-image: linear-gradient(180deg, var(--pop-top), var(--pop-bottom));
+  box-shadow: inset 0 1px 0 var(--pop-sheen), 0 0 0 1px var(--pop-line), var(--pop-lift);
+  outline: none;
+  pointer-events: auto;
+  animation: pl-pop-rise 280ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+
+/* A faint light that spills from the icon tile across the top of the card. */
+.pl-pop-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(230px 130px at 50% 0, var(--pop-halo), transparent 72%);
+  pointer-events: none;
+}
+
+/* The one memorable thing: a solid tile that sits half over the card's top edge. */
+.pl-pop-emblem {
+  position: absolute;
+  top: -34px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-left: -34px;
+  border-radius: 24px;
+  color: var(--on-strong);
+  background-color: var(--strong);
+  background-image: linear-gradient(150deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 48%);
+  box-shadow:
+    0 0 0 5px var(--pop-top),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 16px 28px -10px rgb(var(--strong-rgb) / 0.6);
+  animation: pl-pop-emblem 480ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms backwards;
+}
+
+.pl-pop-body {
+  position: relative; /* above the halo */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 50px 24px 24px;
+  border-radius: inherit;
+  text-align: center;
+}
+
+.pl-pop-title {
+  margin: 0;
+  font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.pl-pop-desc {
+  max-width: 30ch;
+  margin: 8px auto 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-soft);
+  color: rgb(var(--text-rgb) / 0.72);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.pl-pop-content {
+  margin-top: 18px;
+  text-align: left;
+}
+
+.pl-pop-note {
+  margin: 10px 4px 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.pl-pop-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* A soft text box that sits in the card rather than boxing it in. 16px on
+   purpose: anything smaller makes iOS Safari zoom the page on focus. */
+.pl-pop-field {
+  display: block;
+  width: 100%;
+  resize: none;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 20px;
+  background-color: rgb(var(--text-rgb) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--text-rgb) / 0.13);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  outline: none;
+  transition: box-shadow 160ms ease, background-color 160ms ease;
+}
+.pl-pop-field::placeholder {
+  color: rgb(var(--text-rgb) / 0.6);
+}
+/* Wins over the app-wide keyboard-focus outline, which would square the corners. */
+.pl-pop-field:focus-visible {
+  border-radius: 20px;
+  background-color: rgb(var(--text-rgb) / 0.08);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--text-rgb) / 0.5);
+  outline: none;
+}
+
+.pl-pop-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 50px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9999px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease, opacity 150ms ease;
+}
+.pl-pop-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.pl-pop-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pl-pop-btn:focus-visible {
+  border-radius: 9999px;
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.pl-pop-btn--primary {
+  color: var(--on-strong);
+  background-color: var(--strong);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 20px -10px rgb(var(--strong-rgb) / 0.6);
+}
+.pl-pop-btn--secondary {
+  color: var(--text);
+  background-color: rgb(var(--text-rgb) / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(var(--text-rgb) / 0.14);
+}
+
+@keyframes pl-pop-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pl-pop-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+}
+@keyframes pl-pop-emblem {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.6);
   }
 }

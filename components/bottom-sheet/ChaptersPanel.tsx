@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronUp, ChevronDown, Plus, Trash2, Check } from "lucide-react";
 import { api } from "@/lib/api-client";
+import { Popup, PopupButton } from "@/components/ui/Popup";
 import type { Chapter } from "@prisma/client";
 
 export function ChaptersPanel({
@@ -26,6 +27,8 @@ export function ChaptersPanel({
   const [draftTitle, setDraftTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The chapter the "Delete this chapter?" pop-up is asking about.
+  const [pendingDelete, setPendingDelete] = useState<Chapter | null>(null);
 
   async function reorder(chapterId: string, dir: "up" | "down") {
     if (!canEdit || busy) return;
@@ -80,7 +83,6 @@ export function ChaptersPanel({
 
   async function remove(chapterId: string) {
     if (chapters.length <= 1) return;
-    if (!window.confirm("Delete this chapter? This can't be undone.")) return;
     setError(null);
     try {
       await api.delete(`/api/projects/${projectId}/chapters/${chapterId}`);
@@ -143,7 +145,7 @@ export function ChaptersPanel({
 
             {c.id === activeChapterId && <Check size={14} strokeWidth={2} className="text-text-soft" />}
             {canEdit && chapters.length > 1 && (
-              <button onClick={() => remove(c.id)} aria-label="Delete chapter" className="text-text-soft/60 active:text-text">
+              <button onClick={() => setPendingDelete(c)} aria-label="Delete chapter" className="text-text-soft/60 active:text-text">
                 <Trash2 size={14} strokeWidth={1.8} />
               </button>
             )}
@@ -161,6 +163,37 @@ export function ChaptersPanel({
           {busy ? "Adding…" : "New chapter"}
         </button>
       )}
+
+      <Popup
+        open={pendingDelete !== null}
+        onClose={() => setPendingDelete(null)}
+        icon={Trash2}
+        placement="center"
+        title="Delete this chapter?"
+        description={
+          pendingDelete ? (
+            <>
+              &ldquo;{pendingDelete.title}&rdquo; will be gone for good. This can&rsquo;t be undone.
+            </>
+          ) : undefined
+        }
+        actions={
+          <>
+            <PopupButton variant="secondary" data-autofocus onClick={() => setPendingDelete(null)}>
+              Keep it
+            </PopupButton>
+            <PopupButton
+              onClick={() => {
+                const id = pendingDelete?.id;
+                setPendingDelete(null);
+                if (id) void remove(id);
+              }}
+            >
+              Delete
+            </PopupButton>
+          </>
+        }
+      />
     </div>
   );
 }
