@@ -97,27 +97,23 @@ textarea:focus-visible {
 }
 
 /* ── Popups ──────────────────────────────────────────────────────────────────
-   One look for every pop-up (components/ui/Popup.tsx): a soft rounded card
-   with a glowing icon tile on its top edge, a serif title, a quiet line of
-   text and pill buttons. Brand colours only — no accent — and every colour
-   comes from the theme variables above, so light and dark both follow. */
+   One look for every pop-up (components/ui/Popup.tsx): a flat, light card with
+   a small doodle-style picture sitting on its top edge, a soft serif title, a
+   quiet line of text and flat pill buttons. Nothing is glossy: no gradients,
+   glow or drop shadow, only plain fills and hairlines. Brand colours only (no
+   accent), and every colour comes from the theme variables above, so light and
+   dark both follow. */
 
 :root {
-  --pop-top: #e6e1d6; /* clay, a touch lighter, as if lit from above */
-  --pop-bottom: #d8d2c4; /* clay */
-  --pop-line: rgba(36, 36, 36, 0.09);
-  --pop-sheen: rgba(255, 255, 255, 0.55);
-  --pop-halo: rgba(255, 255, 255, 0.5);
-  --pop-lift: 0 34px 60px -24px rgba(17, 17, 17, 0.5), 0 14px 28px -14px rgba(17, 17, 17, 0.28);
+  --pop-bg: #eeebe4; /* clay, lightened */
+  --pop-blob: #d8d2c4; /* clay */
+  --pop-line: rgba(36, 36, 36, 0.07);
 }
 
 .dark {
-  --pop-top: #2c2c2c;
-  --pop-bottom: #1e1e1e;
-  --pop-line: rgba(216, 210, 196, 0.1);
-  --pop-sheen: rgba(216, 210, 196, 0.1);
-  --pop-halo: rgba(216, 210, 196, 0.1);
-  --pop-lift: 0 34px 60px -24px rgba(0, 0, 0, 0.85), 0 14px 28px -14px rgba(0, 0, 0, 0.6);
+  --pop-bg: #242424; /* charcoal */
+  --pop-blob: #3a3a3a;
+  --pop-line: rgba(216, 210, 196, 0.08);
 }
 
 .pl-pop-root {
@@ -140,7 +136,7 @@ textarea:focus-visible {
   inset: 0;
   display: flex;
   justify-content: center;
-  padding: calc(env(safe-area-inset-top) + 44px) 12px 12px; /* the top gap is room for the icon tile */
+  padding: calc(env(safe-area-inset-top) + 58px) 12px 12px; /* the top gap is room for the picture */
   pointer-events: none;
 }
 .pl-pop-wrap[data-placement="bottom"] {
@@ -157,54 +153,81 @@ textarea:focus-visible {
   width: 100%;
   max-width: 400px;
   max-height: 100%;
-  border-radius: 32px;
+  border-radius: 28px;
   color: var(--text);
-  background-color: var(--pop-bottom);
-  background-image: linear-gradient(180deg, var(--pop-top), var(--pop-bottom));
-  box-shadow: inset 0 1px 0 var(--pop-sheen), 0 0 0 1px var(--pop-line), var(--pop-lift);
+  background-color: var(--pop-bg);
+  box-shadow: 0 0 0 1px var(--pop-line);
   outline: none;
   pointer-events: auto;
-  animation: pl-pop-rise 280ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  animation: pl-pop-rise 340ms cubic-bezier(0.22, 1.1, 0.36, 1) backwards;
 }
 
-/* A faint light that spills from the icon tile across the top of the card. */
-.pl-pop-card::before {
-  content: "";
+/* The picture: a soft blob, a line icon tipped a little off-straight, a faint
+   dotted orbit and three small doodles. It straddles the card's top edge, and
+   taps pass straight through it. */
+.pl-pop-art {
+  position: absolute;
+  top: -60px;
+  left: 50%;
+  z-index: 1;
+  width: 120px;
+  height: 120px;
+  margin-left: -60px;
+  pointer-events: none;
+  animation: pl-pop-art 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 70ms backwards;
+}
+.pl-pop-art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pl-pop-orbit {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.32);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 6.4;
+}
+.pl-pop-blob {
+  fill: var(--pop-blob);
+}
+.pl-pop-doodle {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.5);
+  stroke-width: 1.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pl-pop-doodle 420ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+.pl-pop-doodle--dot {
+  fill: rgb(var(--text-rgb) / 0.5);
+  stroke: none;
+  animation-delay: 300ms;
+}
+.pl-pop-doodle--ring {
+  animation-delay: 240ms;
+}
+.pl-pop-doodle--square {
+  animation-delay: 360ms;
+}
+.pl-pop-icon {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(230px 130px at 50% 0, var(--pop-halo), transparent 72%);
-  pointer-events: none;
-}
-
-/* The one memorable thing: a solid tile that sits half over the card's top edge. */
-.pl-pop-emblem {
-  position: absolute;
-  top: -34px;
-  left: 50%;
   display: grid;
   place-items: center;
-  width: 68px;
-  height: 68px;
-  margin-left: -34px;
-  border-radius: 24px;
-  color: var(--on-strong);
-  background-color: var(--strong);
-  background-image: linear-gradient(150deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 48%);
-  box-shadow:
-    0 0 0 5px var(--pop-top),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 16px 28px -10px rgb(var(--strong-rgb) / 0.6);
-  animation: pl-pop-emblem 480ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms backwards;
+  color: var(--text);
+  transform: rotate(-8deg);
+  animation: pl-pop-icon 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 150ms backwards;
 }
 
 .pl-pop-body {
-  position: relative; /* above the halo */
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 50px 24px 24px;
+  padding: 58px 24px 22px;
   border-radius: inherit;
   text-align: center;
 }
@@ -212,10 +235,10 @@ textarea:focus-visible {
 .pl-pop-title {
   margin: 0;
   font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
-  font-size: 25px;
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
   color: var(--text);
   text-wrap: balance;
 }
@@ -223,10 +246,10 @@ textarea:focus-visible {
 .pl-pop-desc {
   max-width: 30ch;
   margin: 8px auto 0;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--text-soft);
-  color: rgb(var(--text-rgb) / 0.72);
+  color: rgb(var(--text-rgb) / 0.7);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -246,48 +269,46 @@ textarea:focus-visible {
 .pl-pop-actions {
   display: flex;
   gap: 10px;
-  margin-top: 20px;
+  margin-top: 22px;
 }
 
-/* A soft text box that sits in the card rather than boxing it in. 16px on
-   purpose: anything smaller makes iOS Safari zoom the page on focus. */
+/* A flat, soft text box. 16px on purpose: anything smaller makes iOS Safari
+   zoom the page on focus. */
 .pl-pop-field {
   display: block;
   width: 100%;
   resize: none;
-  padding: 14px 16px;
+  padding: 13px 16px;
   border: 0;
-  border-radius: 20px;
-  background-color: rgb(var(--text-rgb) / 0.06);
-  box-shadow: inset 0 0 0 1px rgb(var(--text-rgb) / 0.13);
+  border-radius: 18px;
+  background-color: rgb(var(--text-rgb) / 0.05);
   color: var(--text);
   font: inherit;
   font-size: 16px;
   line-height: 1.45;
   outline: none;
-  transition: box-shadow 160ms ease, background-color 160ms ease;
+  transition: box-shadow 160ms ease;
 }
 .pl-pop-field::placeholder {
-  color: rgb(var(--text-rgb) / 0.6);
+  color: rgb(var(--text-rgb) / 0.58);
 }
 /* Wins over the app-wide keyboard-focus outline, which would square the corners. */
 .pl-pop-field:focus-visible {
-  border-radius: 20px;
-  background-color: rgb(var(--text-rgb) / 0.08);
-  box-shadow: inset 0 0 0 1.5px rgb(var(--text-rgb) / 0.5);
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--text-rgb) / 0.3);
   outline: none;
 }
 
 .pl-pop-btn {
   flex: 1 1 0;
   min-width: 0;
-  height: 50px;
+  height: 46px;
   padding: 0 14px;
   border: 0;
   border-radius: 9999px;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -300,7 +321,7 @@ textarea:focus-visible {
   transform: scale(0.97);
 }
 .pl-pop-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: default;
 }
 .pl-pop-btn:focus-visible {
@@ -309,15 +330,12 @@ textarea:focus-visible {
   outline-offset: 3px;
 }
 .pl-pop-btn--primary {
-  color: var(--on-strong);
-  background-color: var(--strong);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 20px -10px rgb(var(--strong-rgb) / 0.6);
+  color: var(--pop-bg);
+  background-color: var(--text);
 }
 .pl-pop-btn--secondary {
   color: var(--text);
   background-color: rgb(var(--text-rgb) / 0.08);
-  box-shadow: inset 0 0 0 1px rgb(var(--text-rgb) / 0.14);
 }
 
 @keyframes pl-pop-fade {
@@ -328,12 +346,24 @@ textarea:focus-visible {
 @keyframes pl-pop-rise {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.96);
+    transform: translateY(20px) scale(0.97);
   }
 }
-@keyframes pl-pop-emblem {
+@keyframes pl-pop-art {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.6);
+    transform: translateY(8px) scale(0.6);
+  }
+}
+@keyframes pl-pop-icon {
+  from {
+    opacity: 0;
+    transform: rotate(-34deg) scale(0.4);
+  }
+}
+@keyframes pl-pop-doodle {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
   }
 }
