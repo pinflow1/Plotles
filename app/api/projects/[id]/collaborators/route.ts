@@ -4,6 +4,7 @@ import { getSessionUserId } from "@/lib/auth";
 import { getProjectRole, isOwner } from "@/lib/access";
 import { blockedWith } from "@/lib/blocks";
 import { ANONYMOUS_MODES, ANONYMOUS_OWNER_LABEL, anonymousLabel } from "@/lib/anonymous";
+import { styleChangeBlocker } from "@/lib/style-change";
 import type { CollaboratorRole } from "@prisma/client";
 
 const ACCESS_SELECT = {
@@ -50,7 +51,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 
   const project = await prisma.project.findUnique({
     where: { id: params.id },
-    select: { ownerId: true, collaborationMode: true },
+    select: { ownerId: true, collaborationMode: true, maxParticipants: true },
   });
   // Someone who is already in the story stays in it, blocked or not. Only a
   // new join request from a blocked writer is kept out of sight.
@@ -111,12 +112,21 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   // 04" a moment later would give the game away.
   const hideRequests = !viewerIsOwner && !!project && ANONYMOUS_MODES.includes(project.collaborationMode);
 
+  // How the story is written, for the owner only: what it is now, and whether it
+  // can be changed (only while nobody else is in it and no invites are open).
+  let style = null;
+  if (viewerIsOwner && project) {
+    const reason = await styleChangeBlocker(prisma, params.id, userId);
+    style = { mode: project.collaborationMode, maxParticipants: project.maxParticipants, canChange: !reason, reason };
+  }
+
   return NextResponse.json({
     collaborators,
     pendingRequests: hideRequests ? [] : sentRequests,
     incomingRequests: hideRequests ? [] : incomingRequests,
     // An Anonymous Duo with only its owner in it is waiting to be matched.
     waitingForPartner: project?.collaborationMode === "anonymous_duo" && access.length < 2,
+    style,
   });
 }
 

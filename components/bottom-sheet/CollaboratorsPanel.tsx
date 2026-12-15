@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, Flag, Search, X } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { Avatar } from "@/components/ui/Avatar";
 import { Segmented } from "@/components/ui/Segmented";
 import { BLOCKS_CHANGED_EVENT, openSafety } from "@/lib/safety";
+import { WritingStyle, type StyleState } from "@/components/bottom-sheet/WritingStyle";
 
 // What the server says this viewer may know about each participant. On an
 // anonymous story `label` is "Anonymous Writer 03", and the real identity
@@ -40,6 +41,7 @@ type CollaboratorsResponse = {
   pendingRequests: PendingRequest[];
   incomingRequests: IncomingRequest[];
   waitingForPartner?: boolean;
+  style?: StyleState | null; // the owner only
 };
 
 export function CollaboratorsPanel({ projectId, isOwner, onBack }: { projectId: string; isOwner: boolean; onBack?: () => void }) {
@@ -47,6 +49,7 @@ export function CollaboratorsPanel({ projectId, isOwner, onBack }: { projectId: 
   const [pending, setPending] = useState<PendingRequest[]>([]);
   const [incoming, setIncoming] = useState<IncomingRequest[]>([]);
   const [waitingForPartner, setWaitingForPartner] = useState(false);
+  const [style, setStyle] = useState<StyleState | null>(null);
   const [respondingTo, setRespondingTo] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
@@ -55,35 +58,31 @@ export function CollaboratorsPanel({ projectId, isOwner, onBack }: { projectId: 
   const [inviting, setInviting] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    api
-      .get<CollaboratorsResponse>(`/api/projects/${projectId}/collaborators`)
-      .then((r) => {
+  const load = useCallback(
+    () =>
+      api.get<CollaboratorsResponse>(`/api/projects/${projectId}/collaborators`).then((r) => {
         setCollaborators(r.collaborators);
         setPending(r.pendingRequests);
         setIncoming(r.incomingRequests);
         setWaitingForPartner(!!r.waitingForPartner);
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : "Couldn't load collaborators."));
-  }, [projectId]);
+        setStyle(r.style ?? null);
+      }),
+    [projectId]
+  );
+
+  useEffect(() => {
+    load().catch((err) => setError(err instanceof Error ? err.message : "Couldn't load collaborators."));
+  }, [load]);
 
   // A block made from here takes that writer's join request off the list. People
   // already in the story stay in it.
   useEffect(() => {
     const reload = () => {
-      api
-        .get<CollaboratorsResponse>(`/api/projects/${projectId}/collaborators`)
-        .then((r) => {
-          setCollaborators(r.collaborators);
-          setPending(r.pendingRequests);
-          setIncoming(r.incomingRequests);
-          setWaitingForPartner(!!r.waitingForPartner);
-        })
-        .catch(() => {});
+      load().catch(() => {});
     };
     window.addEventListener(BLOCKS_CHANGED_EVENT, reload);
     return () => window.removeEventListener(BLOCKS_CHANGED_EVENT, reload);
-  }, [projectId]);
+  }, [load]);
 
   // Search by pen name — no email involved anywhere in this flow.
   useEffect(() => {
@@ -116,6 +115,7 @@ export function CollaboratorsPanel({ projectId, isOwner, onBack }: { projectId: 
         role: "edit",
       });
       setPending((prev) => [request, ...prev]);
+      load().catch(() => {}); // an open invite means the style can't change until it is answered
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't send that invite.");
     } finally {
@@ -131,17 +131,7 @@ export function CollaboratorsPanel({ projectId, isOwner, onBack }: { projectId: 
       setIncoming((prev) => prev.filter((r) => r.id !== requestId));
       // Reload rather than adding the person locally: on an anonymous story
       // they join as "Anonymous Writer NN", which only the server knows.
-      if (status === "accepted") {
-        await api
-          .get<CollaboratorsResponse>(`/api/projects/${projectId}/collaborators`)
-          .then((r) => {
-            setCollaborators(r.collaborators);
-            setPending(r.pendingRequests);
-            setIncoming(r.incomingRequests);
-            setWaitingForPartner(!!r.waitingForPartner);
-          })
-          .catch(() => {});
-      }
+      await load().catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't respond to that request.");
     } finally {
@@ -153,6 +143,7 @@ export function CollaboratorsPanel({ projectId, isOwner, onBack }: { projectId: 
     try {
       await api.delete(`/api/collaboration-requests/${requestId}`);
       setPending((prev) => prev.filter((r) => r.id !== requestId));
+      load().catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't cancel that invite.");
     }
@@ -181,6 +172,7 @@ export function CollaboratorsPanel({ projectId, isOwner, onBack }: { projectId: 
     try {
       await api.delete(`/api/projects/${projectId}/collaborators/${userId}`);
       setCollaborators((prev) => prev?.filter((c) => c.userId !== userId) ?? null);
+      load().catch(() => {}); // with nobody else in the story, the style can change again
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't remove that collaborator.");
     }
@@ -196,6 +188,8 @@ export function CollaboratorsPanel({ projectId, isOwner, onBack }: { projectId: 
           <span className="text-[15px] text-text">Collaborators</span>
         </div>
       )}
+
+      {isOwner && style && <WritingStyle projectId={projectId} style={style} onChanged={() => load().catch(() => {})} />}
 
       {isOwner && !waitingForPartner && (
         <div className="relative mb-3">
