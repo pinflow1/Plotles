@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+
 type HeatmapDay = { date: string; words: number };
 
 function intensityClass(words: number, dailyGoalTotal: number): string {
@@ -24,10 +27,16 @@ export function StreakHeatmap({ streak, heatmap, dailyGoalTotal }: { streak: num
   const weeks = toWeeks(heatmap);
 
   return (
-    <section className="mt-2 rounded-2xl bg-surface p-5">
+    // The whole card opens the consistency page (pl-streak-card, in globals.css, keeps its corners round when focused).
+    <Link
+      href="/consistency"
+      aria-label={`${streak} day${streak === 1 ? "" : "s"} in a row. See your consistency.`}
+      className="pl-streak-card mt-2 block rounded-2xl bg-surface p-5 active:opacity-90"
+    >
       <div className="flex items-baseline gap-2">
         <span className="font-serif text-3xl text-text">{streak}</span>
         <span className="text-sm text-text-soft">day{streak === 1 ? "" : "s"} in a row</span>
+        <ChevronRight size={18} strokeWidth={1.6} className="ml-auto self-center text-text-soft" />
       </div>
 
       <div className="mt-4 flex gap-[3px] overflow-x-auto scrollbar-hide">
@@ -50,6 +59,6 @@ export function StreakHeatmap({ streak, heatmap, dailyGoalTotal }: { streak: num
       <div className="mt-2 text-[11px] text-text-soft">
         Last 90 days{dailyGoalTotal > 0 ? " · full color means you hit that day's goal" : ""}
       </div>
-    </section>
+    </Link>
   );
 }

@@ -388,3 +388,657 @@ textarea:focus-visible {
   }
 }
 
+/* ── Consistency page ────────────────────────────────────────────────────────
+   components/consistency/*, opened from the dashboard's streak card. Flat cards,
+   one picture on the hero, round day dots. How full a day looks is a level from
+   0 to 4 (data-level), shared by the month calendar, the year strip and the
+   legend; levels 3 and 4 flip to the card colour for their numbers, and the jump
+   between 2 and 3 is on purpose: it keeps every number readable in light and dark. */
+
+.pl-cons {
+  --lv0: rgb(var(--text-rgb) / 0.06);
+  --lv1: rgb(var(--text-rgb) / 0.12);
+  --lv2: rgb(var(--text-rgb) / 0.26);
+  --lv3: rgb(var(--text-rgb) / 0.72);
+  --lv4: var(--text);
+  min-height: 100vh;
+  padding: env(safe-area-inset-top) 0 72px;
+  background: var(--paper);
+  color: var(--text);
+}
+
+/* The dashboard's streak card is a link to this page; it keeps its round corners while it
+   has keyboard focus (the app-wide focus style would square them off). */
+.pl-streak-card:focus-visible {
+  border-radius: 1rem;
+}
+
+/* The serif voice: titles and the big numbers. */
+.pl-cons-title,
+.pl-cons-count,
+.pl-cons-h2,
+.pl-cons-month,
+.pl-cons-chip-n,
+.pl-cons-words span,
+.pl-cons-medal-disc {
+  font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+
+.pl-cons-head {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  padding: 10px 12px;
+}
+.pl-cons-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  color: var(--text);
+  transition: background-color 140ms ease;
+}
+.pl-cons-back:active {
+  background: var(--active);
+}
+.pl-cons-back:focus-visible {
+  border-radius: 9999px;
+}
+.pl-cons-title {
+  margin: 0;
+  text-align: center;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+}
+
+.pl-cons-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* A pop-up's picture sits over a dimmed backdrop; the hero's sits on the bare page, where
+   the usual clay blob would vanish into the clay paper in light mode. So here it is casper. */
+.pl-cons-hero {
+  --flat-blob: var(--casper);
+}
+.dark .pl-cons-hero {
+  --flat-blob: #3a3a3a;
+}
+.pl-cons-hero,
+.pl-cons-card {
+  border-radius: 28px;
+  background: var(--flat-card);
+  box-shadow: 0 0 0 1px var(--flat-line);
+}
+.pl-cons-card {
+  padding: 20px 18px;
+}
+
+/* The hero: the picture straddles its top edge, like the one on a pop-up. */
+.pl-cons-hero {
+  position: relative;
+  margin-top: 66px;
+  padding: 60px 22px 24px;
+  text-align: center;
+}
+.pl-cons-streak {
+  margin: 0;
+}
+.pl-cons-count {
+  display: block;
+  font-size: 72px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.pl-cons-unit {
+  display: block;
+  margin-top: 8px;
+  font-size: 15px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-note {
+  max-width: 30ch;
+  margin: 14px auto 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(var(--text-rgb) / 0.7);
+  text-wrap: pretty;
+}
+.pl-cons-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 190px;
+  margin-top: 22px;
+  text-decoration: none;
+}
+
+/* The three records. */
+.pl-cons-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.pl-cons-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 96px;
+  padding: 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--flat-card);
+  box-shadow: 0 0 0 1px var(--flat-line);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease;
+}
+.pl-cons-chip:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.pl-cons-chip:disabled {
+  cursor: default;
+}
+.pl-cons-chip:focus-visible {
+  border-radius: 22px;
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.pl-cons-chip-n {
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.pl-cons-chip-l {
+  font-size: 12px;
+  line-height: 1.3;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+
+/* The calendar and the day under it. */
+.pl-cons-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scroll-margin-top: 12px;
+}
+.pl-cons-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pl-cons-month {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.pl-cons-nav {
+  display: flex;
+  gap: 6px;
+}
+.pl-cons-nav-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: rgb(var(--text-rgb) / 0.06);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease, opacity 150ms ease;
+}
+.pl-cons-nav-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.pl-cons-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.pl-cons-nav-btn:focus-visible {
+  border-radius: 9999px;
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.pl-cons-dow {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 11px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 6px;
+  min-height: calc(5 * 38px + 4 * 6px); /* five rows, so most months don't change the page's height */
+  align-content: start;
+  touch-action: pan-y; /* up and down scroll the page; sideways is ours, for swiping between months */
+  animation: pl-cons-slide 240ms ease backwards;
+}
+.pl-cons-grid[data-dir="1"] {
+  --from: 18px;
+}
+.pl-cons-grid[data-dir="-1"] {
+  --from: -18px;
+}
+.pl-cons-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 38px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--lv0);
+  color: rgb(var(--text-rgb) / 0.72);
+  font: inherit;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease;
+}
+.pl-cons [data-level="0"] {
+  background: var(--lv0);
+}
+.pl-cons [data-level="1"] {
+  background: var(--lv1);
+}
+.pl-cons [data-level="2"] {
+  background: var(--lv2);
+}
+.pl-cons [data-level="3"] {
+  background: var(--lv3);
+}
+.pl-cons [data-level="4"] {
+  background: var(--lv4);
+}
+.pl-cons-day[data-level="1"],
+.pl-cons-day[data-level="2"] {
+  color: var(--text);
+}
+.pl-cons-day[data-level="3"],
+.pl-cons-day[data-level="4"] {
+  color: var(--flat-card);
+}
+.pl-cons-day:disabled {
+  background: transparent;
+  color: rgb(var(--text-rgb) / 0.3);
+  cursor: default;
+}
+.pl-cons-day[data-today]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+.pl-cons-day:active:not(:disabled) {
+  transform: scale(0.9);
+}
+/* The picked day wears a ring with a gap inside it, so it shows on every level. */
+.pl-cons-day[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--text), inset 0 0 0 4px var(--flat-card);
+  animation: pl-cons-pop 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pl-cons-day:focus-visible {
+  border-radius: 9999px;
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.pl-cons-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-legend-dots {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.pl-cons-legend-dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+}
+
+.pl-cons-detail {
+  animation: pl-cons-swap 240ms ease backwards;
+}
+.pl-cons-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.pl-cons-h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+.pl-cons-tag {
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: rgb(var(--text-rgb) / 0.08);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.pl-cons-words {
+  margin: 12px 0 0;
+  font-size: 15px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-words span {
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.pl-cons-bar {
+  height: 10px;
+  margin-top: 14px;
+  border-radius: 9999px;
+  background: rgb(var(--text-rgb) / 0.08);
+  overflow: hidden;
+}
+.pl-cons-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transform-origin: left;
+  animation: pl-cons-grow 560ms cubic-bezier(0.22, 1, 0.36, 1) 80ms backwards;
+}
+.pl-cons-bar-note {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-stories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-cons-stories li {
+  min-width: 0; /* so a long title is cut off inside the card instead of pushing the page wider */
+  max-width: 100%;
+}
+.pl-cons-story {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  background: rgb(var(--text-rgb) / 0.06);
+  color: var(--text);
+  font-size: 13px;
+  text-decoration: none;
+  transition: transform 120ms ease;
+}
+.pl-cons-story:active {
+  transform: scale(0.97);
+}
+.pl-cons-story:focus-visible {
+  border-radius: 9999px;
+}
+.pl-cons-story-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-cons-story b {
+  flex: none;
+  font-weight: 500;
+}
+.pl-cons-empty {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+
+/* Section headings, and the past-year strip. */
+.pl-cons-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pl-cons-sub {
+  font-size: 13px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-year {
+  margin: 0 -18px;
+  padding: 0 18px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pl-cons-year::-webkit-scrollbar {
+  display: none;
+}
+.pl-cons-year-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: 14px repeat(7, 12px);
+  grid-auto-columns: 12px;
+  gap: 3px;
+  width: max-content;
+}
+.pl-cons-ml {
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-yd {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--lv0);
+}
+.pl-cons-yd[data-empty] {
+  background: transparent;
+}
+.pl-cons-yd[data-sel] {
+  outline: 2px solid var(--text);
+}
+.pl-cons-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+
+/* Your week: seven pill bars. */
+.pl-cons-rhythm {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  height: 132px;
+}
+.pl-cons-rbtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pl-cons-rbtn:disabled {
+  cursor: default;
+}
+.pl-cons-rbtn:focus-visible {
+  border-radius: 14px;
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.pl-cons-rbox {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+.pl-cons-pill {
+  display: block;
+  width: 100%;
+  max-width: 28px;
+  min-height: 6px;
+  border-radius: 9999px;
+  background: rgb(var(--text-rgb) / 0.14);
+  transform-origin: bottom;
+  transition: background-color 160ms ease;
+  animation: pl-cons-rise 560ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+.pl-cons-rbtn[aria-pressed="true"] .pl-cons-pill {
+  background: var(--text);
+}
+.pl-cons-letter {
+  flex: none;
+  font-size: 12px;
+  line-height: 14px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-rbtn[aria-pressed="true"] .pl-cons-letter {
+  color: var(--text);
+  font-weight: 600;
+}
+.pl-cons-line {
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Streak medals. */
+.pl-cons-medals {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.pl-cons-medal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pl-cons-medal-disc {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 48px;
+  aspect-ratio: 1;
+  border: 1.5px solid transparent;
+  border-radius: 9999px;
+  background: var(--text);
+  color: var(--flat-card);
+  font-size: 19px;
+  line-height: 1;
+  transition: transform 120ms ease;
+}
+.pl-cons-medal[data-reached="false"] .pl-cons-medal-disc {
+  border-color: rgb(var(--text-rgb) / 0.3);
+  border-style: dashed;
+  background: transparent;
+  color: rgb(var(--text-rgb) / 0.72);
+}
+.pl-cons-medal[data-next] .pl-cons-medal-disc {
+  border-color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-medal:active .pl-cons-medal-disc {
+  transform: scale(0.92);
+}
+.pl-cons-medal:focus-visible {
+  border-radius: 14px;
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.pl-cons-medal-l {
+  font-size: 11px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+
+@keyframes pl-cons-slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 0px));
+  }
+}
+@keyframes pl-cons-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes pl-cons-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pl-cons-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes pl-cons-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
