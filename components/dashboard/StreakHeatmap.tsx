@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { buildStreakAndHeatmap, localDateKey, weekdayOf, type HeatmapDay } from "@/lib/streak-calc";
+import { PATTERN_TEXT, readPatterns } from "@/lib/writing-patterns";
+import { WritingPatternsPanel } from "@/components/dashboard/WritingPatternsPanel";
 
 // With an active daily goal to measure against (dailyGoalTotal > 0): three
 // steps up to fully reached. Without one, any day with words at all still
@@ -48,14 +51,34 @@ export function StreakHeatmap({ days, dailyGoalTotal }: { days: HeatmapDay[]; da
   );
   const weeks = toWeeks(heatmap);
 
+  // Tapping the card (the header or the grid) opens a plain-language read of
+  // how this writer writes: see lib/writing-patterns.ts.
+  const [open, setOpen] = useState(false);
+  const patterns = useMemo(() => (heatmap.length > 0 ? readPatterns(heatmap) : null), [heatmap]);
+  function toggle() {
+    if (patterns) setOpen((v) => !v);
+  }
+
   return (
     <section className="mt-2 rounded-2xl bg-surface p-5">
-      <div className="flex items-baseline gap-2">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        disabled={!patterns}
+        className="flex w-full items-baseline gap-2 text-left"
+      >
         <span className="font-serif text-3xl text-text">{today ? streak : "–"}</span>
         <span className="text-sm text-text-soft">day{streak === 1 ? "" : "s"} in a row</span>
-      </div>
+        {patterns && (
+          <span className="ml-auto flex items-center gap-1 text-xs text-text-soft">
+            {PATTERN_TEXT[patterns.kind].title}
+            <ChevronDown size={14} strokeWidth={1.8} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+          </span>
+        )}
+      </button>
 
-      <div className="mt-4 flex gap-[3px] overflow-x-auto scrollbar-hide">
+      <div onClick={toggle} className="mt-4 flex gap-[3px] overflow-x-auto scrollbar-hide">
         {today
           ? weeks.map((week, i) => (
               <div key={i} className="flex flex-col gap-[3px]">
@@ -83,6 +106,8 @@ export function StreakHeatmap({ days, dailyGoalTotal }: { days: HeatmapDay[]; da
       <div className="mt-2 text-[11px] text-text-soft">
         Last 90 days{dailyGoalTotal > 0 ? " · full color means you hit that day's goal" : ""}
       </div>
+
+      {open && patterns && <WritingPatternsPanel patterns={patterns} spanDays={heatmap.length} />}
     </section>
   );
 }
