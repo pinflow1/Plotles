@@ -158,12 +158,22 @@ export function EditorView({
     return () => clearTimeout(t);
   }, [flash]);
 
-  // Swipe left on the page: on to the next chapter or, after the last one, a
-  // new chapter. A last chapter that is still empty doesn't get another one
-  // after it, so a stray swipe can't pile up blank chapters.
+  // Swipe on the page: left goes on to the next chapter or, after the last one,
+  // adds a new chapter; right goes back to the previous chapter (and does
+  // nothing on the first). A last chapter that is still empty doesn't get
+  // another one after it, so a stray swipe can't pile up blank chapters.
   const addingChapter = useRef(false);
-  async function swipeToNextChapter() {
-    const next = chapters[chapters.findIndex((c) => c.id === activeChapterId) + 1];
+  async function swipeChapter(direction: "left" | "right") {
+    const index = chapters.findIndex((c) => c.id === activeChapterId);
+    if (direction === "right") {
+      const previous = index > 0 ? chapters[index - 1] : undefined;
+      if (!previous) return;
+      setActiveChapterId(previous.id);
+      setFlash(previous.title);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    const next = chapters[index + 1];
     if (next) {
       setActiveChapterId(next.id);
       setFlash(next.title);
@@ -187,7 +197,7 @@ export function EditorView({
 
   const swipe = useChapterSwipe({
     enabled: !focusMode && !sheetOpen && !qtOpen && !drawerOpen,
-    onSwipeLeft: swipeToNextChapter,
+    onSwipe: swipeChapter,
   });
 
   return (
