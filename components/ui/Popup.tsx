@@ -4,12 +4,13 @@ import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type Rea
 import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
 import { useKeyboardInset } from "@/lib/use-keyboard-inset";
+import { Picture } from "@/components/ui/Picture";
 
 // The one pop-up in Plotless: a flat, light card with a small doodle-style
-// picture (a line icon on a soft blob) sitting on its top edge, a title, a quiet
+// picture (components/ui/Picture.tsx) sitting on its top edge, a title, a quiet
 // line of text, whatever the pop-up needs in the middle (a text box, say) and
-// pill buttons. The look lives in app/globals.css under "Popups" (the .pl-pop-*
-// rules) so light and dark both follow the theme.
+// pill buttons. The look lives in app/globals.css under "Flat style" and "Popups"
+// (the .pl-pic-* and .pl-pop-* rules) so light and dark both follow the theme.
 //
 //   <Popup open={open} onClose={close} icon={Lightbulb} title="New idea" actions={<>…</>}>
 //     …anything that belongs in the middle…
@@ -117,7 +118,7 @@ function PopupCard({ onClose, title, description, icon: Icon, placement = "botto
           tabIndex={-1}
           className="pl-pop-card"
         >
-          <PopupArt Icon={Icon} />
+          <Picture icon={Icon} perch />
           <div className="pl-pop-body">
             <h2 id={titleId} className="pl-pop-title">
               {title}
@@ -136,40 +137,11 @@ function PopupCard({ onClose, title, description, icon: Icon, placement = "botto
   );
 }
 
-// The little picture on the card's top edge: the icon on a soft blob, with a faint
-// dotted orbit and three doodles around it. Decorative only (hidden from screen
-// readers); every colour comes from CSS, so it follows light and dark.
-function PopupArt({ Icon }: { Icon: LucideIcon }) {
-  return (
-    <span className="pl-pop-art" aria-hidden="true">
-      <svg viewBox="0 0 120 120" focusable="false">
-        <circle className="pl-pop-orbit" cx="60" cy="60" r="52" />
-        <path
-          className="pl-pop-blob"
-          d="M93.8 45.0C98.3 53.7 100.1 70.5 95.5 78.4C90.9 86.3 76.5 90.5 66.4 92.4C56.3 94.3 41.5 95.3 34.8 89.8C28.1 84.2 25.8 69.3 26.0 59.0C26.2 48.7 28.9 33.5 36.0 28.0C43.1 22.5 59.2 23.3 68.8 26.1C78.4 29.0 89.4 36.2 93.8 45.0Z"
-        />
-        <g className="pl-pop-doodle pl-pop-doodle--ring">
-          <circle cx="15" cy="34" r="4.5" />
-        </g>
-        <g className="pl-pop-doodle pl-pop-doodle--dot">
-          <circle cx="103" cy="30" r="3" />
-        </g>
-        <g className="pl-pop-doodle pl-pop-doodle--square">
-          <rect x="96" y="89" width="8" height="8" rx="1.5" transform="rotate(18 100 93)" />
-        </g>
-      </svg>
-      <span className="pl-pop-icon">
-        <Icon size={32} strokeWidth={1.5} />
-      </span>
-    </span>
-  );
-}
-
 /** A pill button for a pop-up's action row. "primary" is the solid one; give it the action the pop-up is about. */
 export function PopupButton({
   variant = "primary",
   className,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" }) {
-  return <button type="button" {...rest} className={`pl-pop-btn pl-pop-btn--${variant}${className ? ` ${className}` : ""}`} />;
+  return <button type="button" {...rest} className={`pl-btn pl-btn--${variant} pl-pop-btn${className ? ` ${className}` : ""}`} />;
 }
