@@ -266,6 +266,9 @@ export function EditorView({
         onOpenChange={setQtOpen}
         view={qtView}
         onViewChange={setQtView}
+        projectId={project.id}
+        chapterId={activeChapterId}
+        canEdit={canEdit}
       />
 
       <NavDrawer open={drawerOpen} onOpenChange={setDrawerOpen} user={user} active="editor" />

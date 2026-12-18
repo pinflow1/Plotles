@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { Editor } from "@tiptap/react";
-import { Search, StickyNote, Focus, ChevronRight } from "lucide-react";
+import { Search, ImagePlus, Focus, ChevronRight } from "lucide-react";
 import { getFormatActions, getExtraFormattingActions } from "@/lib/editor-commands";
 import { useEditorPreferences } from "@/lib/editor-preferences";
+import { insertPageImage } from "@/lib/page-image";
 import { Chip, ChipRow, GroupLabel } from "@/components/ui/Chip";
 import { Toggle } from "@/components/ui/Toggle";
 import { TextAppearanceGroup } from "@/components/quick-tools/TextAppearanceGroup";
 import { FindReplace } from "@/components/quick-tools/FindReplace";
+import { NextUpRow } from "@/components/quick-tools/NextUpRow";
 
 type View = "main" | "find";
 
@@ -18,17 +20,24 @@ export function QuickToolsPopover({
   onOpenChange,
   view,
   onViewChange,
+  projectId,
+  chapterId,
+  canEdit,
 }: {
   editor: Editor | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   view: View;
   onViewChange: (view: View) => void;
+  projectId: string;
+  chapterId: string;
+  canEdit: boolean;
 }) {
   const [openAccordion, setOpenAccordion] = useState<string | null>(null);
-  const [noteOpen, setNoteOpen] = useState(false);
-  const [note, setNote] = useState(""); // ephemeral by design — no persistence in V1
+  const [picBusy, setPicBusy] = useState(false);
+  const [picError, setPicError] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const { focusMode, setFocusMode } = useEditorPreferences();
 
   // Tap outside closes the popover.
@@ -44,6 +53,23 @@ export function QuickToolsPopover({
   if (!open) return null;
 
   const formatting = editor ? [...getFormatActions(editor), ...getExtraFormattingActions(editor)] : [];
+
+  // The same shrink-and-insert as Insert > Image in the bottom sheet.
+  async function onPicture(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // so the same picture can be chosen again
+    if (!file || !editor) return;
+    setPicError(null);
+    setPicBusy(true);
+    try {
+      await insertPageImage(editor, file);
+      onOpenChange(false); // back to the page, where the picture now is
+    } catch (err) {
+      setPicError(err instanceof Error ? err.message : "Could not add that picture.");
+    } finally {
+      setPicBusy(false);
+    }
+  }
 
   return (
     <div
@@ -81,26 +107,17 @@ export function QuickToolsPopover({
           </button>
 
           <button
-            onClick={() => {
-              setNoteOpen((v) => !v);
-              setOpenAccordion(null);
-            }}
-            className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left active:bg-active"
+            onClick={() => fileRef.current?.click()}
+            disabled={!canEdit || picBusy}
+            className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left active:bg-active disabled:opacity-50"
           >
-            <StickyNote size={17} strokeWidth={1.6} className="text-text" />
-            <span className="flex-1 text-sm text-text">Note</span>
+            <ImagePlus size={17} strokeWidth={1.6} className="text-text" />
+            <span className="flex-1 text-sm text-text">{picBusy ? "Adding picture…" : "Picture"}</span>
           </button>
-          {noteOpen && (
-            <div className="pb-2 pl-1 pr-1">
-              <textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="A thought for later — not saved"
-                rows={3}
-                className="w-full resize-none rounded-lg border border-divider bg-transparent p-2 text-sm text-text outline-none focus-visible:border-text"
-              />
-            </div>
-          )}
+          <input ref={fileRef} type="file" accept="image/*" onChange={onPicture} className="hidden" />
+          {picError && <p className="px-1 pb-1 text-xs text-text-soft">{picError}</p>}
+
+          <NextUpRow projectId={projectId} chapterId={chapterId} />
 
           {/* Most prominent control in the menu, per the brief. Plain div,
               not a button — Toggle below is already its own button, and a
