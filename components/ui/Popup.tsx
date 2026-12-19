@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type Rea
 import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
 import { useKeyboardInset } from "@/lib/use-keyboard-inset";
-import { Picture } from "@/components/ui/Picture";
+import { Picture, type PictureScene } from "@/components/ui/Picture";
 
 // The one pop-up in Plotless: a flat, light card with a small doodle-style
 // picture (components/ui/Picture.tsx) sitting on its top edge, a title, a quiet
@@ -27,6 +27,8 @@ type PopupProps = {
   description?: ReactNode;
   /** The line icon in the picture on the card's top edge. */
   icon: LucideIcon;
+  /** Which picture it sits in (see Picture.tsx). Give each pop-up its own, so two pop-ups in a row don't look alike. */
+  scene?: PictureScene;
   /** "bottom" rests above the on-screen keyboard (use it when there is a text box);
    *  "center" suits a plain yes-or-no question. */
   placement?: "bottom" | "center";
@@ -45,7 +47,7 @@ export function Popup(props: PopupProps) {
   return createPortal(<PopupCard {...props} />, document.body);
 }
 
-function PopupCard({ onClose, title, description, icon: Icon, placement = "bottom", children, actions }: PopupProps) {
+function PopupCard({ onClose, title, description, icon: Icon, scene, placement = "bottom", children, actions }: PopupProps) {
   const keyboard = useKeyboardInset();
   const cardRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
@@ -118,7 +120,7 @@ function PopupCard({ onClose, title, description, icon: Icon, placement = "botto
           tabIndex={-1}
           className="pl-pop-card"
         >
-          <Picture icon={Icon} perch />
+          <Picture icon={Icon} scene={scene} perch />
           <div className="pl-pop-body">
             <h2 id={titleId} className="pl-pop-title">
               {title}

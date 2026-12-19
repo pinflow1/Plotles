@@ -152,14 +152,19 @@ textarea:focus-visible {
 }
 .pl-pic-blob {
   fill: var(--flat-blob);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pl-pic-breathe 7s ease-in-out 700ms infinite;
 }
 .pl-pic-doodle {
   fill: none;
   stroke: rgb(var(--text-rgb) / 0.5);
   stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   transform-box: fill-box;
   transform-origin: center;
-  animation: pl-pic-doodle-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation: pl-pic-doodle-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 280ms backwards;
 }
 .pl-pic-doodle--dot {
   fill: rgb(var(--text-rgb) / 0.5);
@@ -180,7 +185,106 @@ textarea:focus-visible {
   font-size: calc(var(--pic) * 4 / 15); /* the icon is sized in em: 32px at 120px */
   color: var(--text);
   transform: rotate(-8deg);
-  animation: pl-pic-icon-in 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 150ms backwards;
+  animation:
+    pl-pic-icon-in 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 150ms backwards,
+    pl-pic-sway 6s ease-in-out 720ms infinite;
+}
+
+/* Scenes. Each one (see components/ui/Picture.tsx) is its own blob and its own doodles,
+   and moves in its own way. Everything moves slowly and a little (a few pixels or
+   degrees, transform and opacity only, so it costs next to nothing). The global
+   reduced-motion rule turns every loop into one instant step, so for people who ask
+   for less motion the picture just rests in the pose below. */
+
+/* orbit: the ring turns once a minute, the doodles ride on it */
+.pl-pic-spin {
+  transform-origin: 60px 60px;
+  animation: pl-pic-spin 64s linear infinite;
+}
+
+/* sparks: short rays that twinkle in two groups, taking turns */
+.pl-pic-tick {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.5);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.pl-pic-twinkle {
+  opacity: 0.5;
+  animation: pl-pic-twinkle 2.8s ease-in-out infinite;
+}
+.pl-pic-twinkle--b {
+  animation-delay: -1.4s;
+}
+
+/* ripples: three rings spreading out and fading, one after the other */
+.pl-pic-ripple {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.3);
+  stroke-width: 1.6;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pl-pic-ripple 4.2s ease-out infinite;
+}
+.pl-pic-ripple--1 {
+  opacity: 0.26;
+}
+.pl-pic-ripple--2 {
+  opacity: 0.17;
+  animation-delay: -1.4s;
+}
+.pl-pic-ripple--3 {
+  opacity: 0.1;
+  animation-delay: -2.8s;
+}
+
+/* confetti, and the pieces in the other scenes: each drifts a little, never in step
+   with the next (n1 to n6 set the timing) */
+.pl-pic-move,
+.pl-pic-sprig {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pl-pic-move {
+  animation: pl-pic-drift 4.4s ease-in-out infinite alternate;
+}
+.pl-pic-n1 > .pl-pic-move {
+  animation-duration: 4.1s;
+  animation-delay: -0.6s;
+}
+.pl-pic-n2 > .pl-pic-move {
+  animation-duration: 5s;
+  animation-delay: -2.1s;
+}
+.pl-pic-n3 > .pl-pic-move {
+  animation-duration: 3.6s;
+  animation-delay: -1.2s;
+}
+.pl-pic-n4 > .pl-pic-move {
+  animation-duration: 4.7s;
+  animation-delay: -3s;
+}
+.pl-pic-n5 > .pl-pic-move {
+  animation-duration: 5.4s;
+  animation-delay: -0.3s;
+}
+.pl-pic-n6 > .pl-pic-move {
+  animation-duration: 4.3s;
+  animation-delay: -2.6s;
+}
+/* the plus in sparks gives a quarter turn now and then, and sits still between */
+.pl-pic--sparks .pl-pic-doodle--plus > .pl-pic-move {
+  animation: pl-pic-turn 7s ease-in-out infinite;
+}
+
+/* sprigs: the two plants sway from their roots */
+.pl-pic-sprig {
+  transform-origin: 50% 100%;
+  animation: pl-pic-leafsway 5.2s ease-in-out infinite alternate;
+}
+.pl-pic-sprig--r {
+  animation-duration: 6.1s;
+  animation-delay: -2s;
 }
 
 /* The flat pill button, for <button> and <a> alike: solid for the action a screen is
@@ -238,6 +342,77 @@ textarea:focus-visible {
   from {
     opacity: 0;
     transform: scale(0.2);
+  }
+}
+@keyframes pl-pic-breathe {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.04) rotate(2.5deg);
+  }
+}
+@keyframes pl-pic-sway {
+  0%,
+  100% {
+    transform: rotate(-8deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-3deg) translateY(-3px);
+  }
+}
+@keyframes pl-pic-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pl-pic-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes pl-pic-ripple {
+  0% {
+    transform: scale(0.82);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.34;
+  }
+  100% {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+@keyframes pl-pic-drift {
+  from {
+    transform: translate(-1.5px, 2.5px) rotate(-7deg);
+  }
+  to {
+    transform: translate(1.5px, -2.5px) rotate(7deg);
+  }
+}
+@keyframes pl-pic-turn {
+  0%,
+  55% {
+    transform: rotate(0deg);
+  }
+  85%,
+  100% {
+    transform: rotate(90deg);
+  }
+}
+@keyframes pl-pic-leafsway {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
   }
 }
 
