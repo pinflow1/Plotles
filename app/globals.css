@@ -26,6 +26,7 @@
      in tailwind.config.ts. */
   --strong-rgb: 17 17 17;
   --text-soft-rgb: 142 142 142;
+  --text-rgb: 36 36 36;
 
   /* Writing-environment preferences — updated at runtime by EditorPreferencesProvider */
   --ms-size: 17px;
@@ -45,6 +46,7 @@
   --on-strong: var(--deep);
 
   --strong-rgb: 216 210 196;
+  --text-rgb: 216 210 196;
 }
 
 * {
@@ -93,3 +95,471 @@ textarea:focus-visible {
     display: none;
   }
 }
+
+/* ── Flat style ──────────────────────────────────────────────────────────────
+   How Plotless looks from here on: flat, light and a little playful. Plain
+   fills and hairlines only (no gradients, glow or drop shadows), brand colours
+   only (no accent), soft round corners, and a small doodle-style picture
+   (components/ui/Picture.tsx) wherever a screen wants a bit of character.
+   Pop-ups came first, then the consistency page; the rest of the app follows
+   gradually. Every colour comes from the theme variables above, so light and
+   dark both follow. */
+
+:root {
+  --flat-card: #eeebe4; /* clay, lightened: the face of every card */
+  --flat-blob: #d8d2c4; /* clay: the soft shape behind a picture's icon */
+  --flat-line: rgba(36, 36, 36, 0.07); /* the hairline round a card */
+}
+
+.dark {
+  --flat-card: #242424; /* charcoal */
+  --flat-blob: #3a3a3a;
+  --flat-line: rgba(216, 210, 196, 0.08);
+}
+
+/* The picture: a soft blob, a line icon tipped a little off-straight, a faint
+   dotted orbit and three small doodles. It is 120px unless --pic says otherwise,
+   and the icon scales with it. */
+.pl-pic {
+  --pic: 120px;
+  position: relative;
+  display: block;
+  width: var(--pic);
+  height: var(--pic);
+  animation: pl-pic-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 70ms backwards;
+}
+/* Straddling a card's top edge, centred. Taps pass straight through it. */
+.pl-pic--perch {
+  position: absolute;
+  top: calc(var(--pic) / -2);
+  left: 50%;
+  z-index: 1;
+  margin-left: calc(var(--pic) / -2);
+  pointer-events: none;
+}
+.pl-pic > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pl-pic-orbit {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.32);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 6.4;
+}
+.pl-pic-blob {
+  fill: var(--flat-blob);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pl-pic-breathe 7s ease-in-out 700ms infinite;
+}
+.pl-pic-doodle {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.5);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pl-pic-doodle-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 280ms backwards;
+}
+.pl-pic-doodle--dot {
+  fill: rgb(var(--text-rgb) / 0.5);
+  stroke: none;
+  animation-delay: 300ms;
+}
+.pl-pic-doodle--ring {
+  animation-delay: 240ms;
+}
+.pl-pic-doodle--square {
+  animation-delay: 360ms;
+}
+.pl-pic-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--pic) * 4 / 15); /* the icon is sized in em: 32px at 120px */
+  color: var(--text);
+  transform: rotate(-8deg);
+  animation:
+    pl-pic-icon-in 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 150ms backwards,
+    pl-pic-sway 6s ease-in-out 720ms infinite;
+}
+
+/* Scenes. Each one (see components/ui/Picture.tsx) is its own blob and its own doodles,
+   and moves in its own way. Everything moves slowly and a little (a few pixels or
+   degrees, transform and opacity only, so it costs next to nothing). The global
+   reduced-motion rule turns every loop into one instant step, so for people who ask
+   for less motion the picture just rests in the pose below. */
+
+/* orbit: the ring turns once a minute, the doodles ride on it */
+.pl-pic-spin {
+  transform-origin: 60px 60px;
+  animation: pl-pic-spin 64s linear infinite;
+}
+
+/* sparks: short rays that twinkle in two groups, taking turns */
+.pl-pic-tick {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.5);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.pl-pic-twinkle {
+  opacity: 0.5;
+  animation: pl-pic-twinkle 2.8s ease-in-out infinite;
+}
+.pl-pic-twinkle--b {
+  animation-delay: -1.4s;
+}
+
+/* ripples: three rings spreading out and fading, one after the other */
+.pl-pic-ripple {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.3);
+  stroke-width: 1.6;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pl-pic-ripple 4.2s ease-out infinite;
+}
+.pl-pic-ripple--1 {
+  opacity: 0.26;
+}
+.pl-pic-ripple--2 {
+  opacity: 0.17;
+  animation-delay: -1.4s;
+}
+.pl-pic-ripple--3 {
+  opacity: 0.1;
+  animation-delay: -2.8s;
+}
+
+/* confetti, and the pieces in the other scenes: each drifts a little, never in step
+   with the next (n1 to n6 set the timing) */
+.pl-pic-move,
+.pl-pic-sprig {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pl-pic-move {
+  animation: pl-pic-drift 4.4s ease-in-out infinite alternate;
+}
+.pl-pic-n1 > .pl-pic-move {
+  animation-duration: 4.1s;
+  animation-delay: -0.6s;
+}
+.pl-pic-n2 > .pl-pic-move {
+  animation-duration: 5s;
+  animation-delay: -2.1s;
+}
+.pl-pic-n3 > .pl-pic-move {
+  animation-duration: 3.6s;
+  animation-delay: -1.2s;
+}
+.pl-pic-n4 > .pl-pic-move {
+  animation-duration: 4.7s;
+  animation-delay: -3s;
+}
+.pl-pic-n5 > .pl-pic-move {
+  animation-duration: 5.4s;
+  animation-delay: -0.3s;
+}
+.pl-pic-n6 > .pl-pic-move {
+  animation-duration: 4.3s;
+  animation-delay: -2.6s;
+}
+/* the plus in sparks gives a quarter turn now and then, and sits still between */
+.pl-pic--sparks .pl-pic-doodle--plus > .pl-pic-move {
+  animation: pl-pic-turn 7s ease-in-out infinite;
+}
+
+/* sprigs: the two plants sway from their roots */
+.pl-pic-sprig {
+  transform-origin: 50% 100%;
+  animation: pl-pic-leafsway 5.2s ease-in-out infinite alternate;
+}
+.pl-pic-sprig--r {
+  animation-duration: 6.1s;
+  animation-delay: -2s;
+}
+
+/* The flat pill button, for <button> and <a> alike: solid for the action a screen is
+   about (primary), a soft tint for the other one (secondary). */
+.pl-btn {
+  height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9999px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease, opacity 150ms ease;
+}
+.pl-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.pl-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.pl-btn:focus-visible {
+  border-radius: 9999px;
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.pl-btn--primary {
+  color: var(--flat-card);
+  background-color: var(--text);
+}
+.pl-btn--secondary {
+  color: var(--text);
+  background-color: rgb(var(--text-rgb) / 0.08);
+}
+
+@keyframes pl-pic-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+}
+@keyframes pl-pic-icon-in {
+  from {
+    opacity: 0;
+    transform: rotate(-34deg) scale(0.4);
+  }
+}
+@keyframes pl-pic-doodle-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+@keyframes pl-pic-breathe {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.04) rotate(2.5deg);
+  }
+}
+@keyframes pl-pic-sway {
+  0%,
+  100% {
+    transform: rotate(-8deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-3deg) translateY(-3px);
+  }
+}
+@keyframes pl-pic-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pl-pic-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes pl-pic-ripple {
+  0% {
+    transform: scale(0.82);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.34;
+  }
+  100% {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+@keyframes pl-pic-drift {
+  from {
+    transform: translate(-1.5px, 2.5px) rotate(-7deg);
+  }
+  to {
+    transform: translate(1.5px, -2.5px) rotate(7deg);
+  }
+}
+@keyframes pl-pic-turn {
+  0%,
+  55% {
+    transform: rotate(0deg);
+  }
+  85%,
+  100% {
+    transform: rotate(90deg);
+  }
+}
+@keyframes pl-pic-leafsway {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+/* ── Popups ──────────────────────────────────────────────────────────────────
+   One look for every pop-up (components/ui/Popup.tsx): the flat card above
+   with a picture on its top edge, a soft serif title, a quiet line of text and
+   flat pill buttons. */
+
+.pl-pop-root {
+  position: fixed;
+  inset: 0;
+  z-index: 70; /* above the menu drawer and the writing-controls sheet (50) */
+}
+
+.pl-pop-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay);
+  touch-action: none;
+  animation: pl-pop-fade 200ms ease backwards;
+}
+
+/* Lays the card out; the card is the only part that takes taps. */
+.pl-pop-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 58px) 12px 12px; /* the top gap is room for the picture */
+  pointer-events: none;
+}
+.pl-pop-wrap[data-placement="bottom"] {
+  align-items: flex-end;
+}
+.pl-pop-wrap[data-placement="center"] {
+  align-items: center;
+}
+
+.pl-pop-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 400px;
+  max-height: 100%;
+  border-radius: 28px;
+  color: var(--text);
+  background-color: var(--flat-card);
+  box-shadow: 0 0 0 1px var(--flat-line);
+  outline: none;
+  pointer-events: auto;
+  animation: pl-pop-rise 340ms cubic-bezier(0.22, 1.1, 0.36, 1) backwards;
+}
+
+.pl-pop-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 58px 24px 22px;
+  border-radius: inherit;
+  text-align: center;
+}
+
+.pl-pop-title {
+  margin: 0;
+  font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.pl-pop-desc {
+  max-width: 30ch;
+  margin: 8px auto 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-soft);
+  color: rgb(var(--text-rgb) / 0.7);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.pl-pop-content {
+  margin-top: 18px;
+  text-align: left;
+}
+
+.pl-pop-note {
+  margin: 10px 4px 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.pl-pop-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* A flat, soft text box. 16px on purpose: anything smaller makes iOS Safari
+   zoom the page on focus. */
+.pl-pop-field {
+  display: block;
+  width: 100%;
+  resize: none;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 18px;
+  background-color: rgb(var(--text-rgb) / 0.05);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  outline: none;
+  transition: box-shadow 160ms ease;
+}
+.pl-pop-field::placeholder {
+  color: rgb(var(--text-rgb) / 0.58);
+}
+/* Wins over the app-wide keyboard-focus outline, which would square the corners. */
+.pl-pop-field:focus-visible {
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--text-rgb) / 0.3);
+  outline: none;
+}
+
+/* The pop-up's action row shares the button look in "Flat style"; this only lays the buttons out side by side. */
+.pl-pop-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@keyframes pl-pop-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pl-pop-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.97);
+  }
+}
+
