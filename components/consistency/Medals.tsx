@@ -63,6 +63,7 @@ export function Medals({ streak, longest, reached }: { streak: number; longest: 
         onClose={() => setOpen(null)}
         placement="center"
         icon={earned ? Award : Flame}
+        scene={earned ? "confetti" : "orbit"}
         title={`${open ?? ""}-day streak`}
         description={
           open === null

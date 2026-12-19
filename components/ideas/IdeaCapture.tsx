@@ -112,6 +112,7 @@ export function IdeaCapture() {
         open={open}
         onClose={() => setOpen(false)}
         icon={Lightbulb}
+        scene="sparks"
         title="New idea"
         description="Jot it down now. You'll find it in Ideas."
         placement="bottom"

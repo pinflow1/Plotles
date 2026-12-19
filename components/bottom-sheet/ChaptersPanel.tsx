@@ -168,6 +168,7 @@ export function ChaptersPanel({
         open={pendingDelete !== null}
         onClose={() => setPendingDelete(null)}
         icon={Trash2}
+        scene="ripples"
         placement="center"
         title="Delete this chapter?"
         description={

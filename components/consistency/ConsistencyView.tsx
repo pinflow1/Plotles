@@ -117,7 +117,7 @@ export function ConsistencyView({ days, serverToday, dailyGoal, continueId }: Pr
 
       <main className="pl-cons-main">
         <section className="pl-cons-hero">
-          <Picture icon={streak > 0 ? Flame : Sprout} perch />
+          <Picture icon={streak > 0 ? Flame : Sprout} scene="sprigs" perch />
           <p className="pl-cons-streak">
             <span className="pl-cons-count">{streak}</span>{" "}
             <span className="pl-cons-unit">{streak === 1 ? "day in a row" : "days in a row"}</span>
