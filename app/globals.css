@@ -26,6 +26,7 @@
      in tailwind.config.ts. */
   --strong-rgb: 17 17 17;
   --text-soft-rgb: 142 142 142;
+  --text-rgb: 36 36 36;
 
   /* Writing-environment preferences — updated at runtime by EditorPreferencesProvider */
   --ms-size: 17px;
@@ -45,6 +46,7 @@
   --on-strong: var(--deep);
 
   --strong-rgb: 216 210 196;
+  --text-rgb: 216 210 196;
 }
 
 * {
@@ -91,5 +93,1127 @@ textarea:focus-visible {
   }
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* ── Flat style ──────────────────────────────────────────────────────────────
+   How Plotless looks from here on: flat, light and a little playful. Plain
+   fills and hairlines only (no gradients, glow or drop shadows), brand colours
+   only (no accent), soft round corners, and a small doodle-style picture
+   (components/ui/Picture.tsx) wherever a screen wants a bit of character.
+   Pop-ups came first, then the consistency page; the rest of the app follows
+   gradually. Every colour comes from the theme variables above, so light and
+   dark both follow. */
+
+:root {
+  --flat-card: #eeebe4; /* clay, lightened: the face of every card */
+  --flat-blob: #d8d2c4; /* clay: the soft shape behind a picture's icon */
+  --flat-line: rgba(36, 36, 36, 0.07); /* the hairline round a card */
+}
+
+.dark {
+  --flat-card: #242424; /* charcoal */
+  --flat-blob: #3a3a3a;
+  --flat-line: rgba(216, 210, 196, 0.08);
+}
+
+/* The picture: a soft blob, a line icon tipped a little off-straight, a faint
+   dotted orbit and three small doodles. It is 120px unless --pic says otherwise,
+   and the icon scales with it. */
+.pl-pic {
+  --pic: 120px;
+  position: relative;
+  display: block;
+  width: var(--pic);
+  height: var(--pic);
+  animation: pl-pic-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 70ms backwards;
+}
+/* Straddling a card's top edge, centred. Taps pass straight through it. */
+.pl-pic--perch {
+  position: absolute;
+  top: calc(var(--pic) / -2);
+  left: 50%;
+  z-index: 1;
+  margin-left: calc(var(--pic) / -2);
+  pointer-events: none;
+}
+.pl-pic > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pl-pic-orbit {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.32);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 6.4;
+}
+.pl-pic-blob {
+  fill: var(--flat-blob);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pl-pic-breathe 7s ease-in-out 700ms infinite;
+}
+.pl-pic-doodle {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.5);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pl-pic-doodle-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 280ms backwards;
+}
+.pl-pic-doodle--dot {
+  fill: rgb(var(--text-rgb) / 0.5);
+  stroke: none;
+  animation-delay: 300ms;
+}
+.pl-pic-doodle--ring {
+  animation-delay: 240ms;
+}
+.pl-pic-doodle--square {
+  animation-delay: 360ms;
+}
+.pl-pic-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--pic) * 4 / 15); /* the icon is sized in em: 32px at 120px */
+  color: var(--text);
+  transform: rotate(-8deg);
+  animation:
+    pl-pic-icon-in 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 150ms backwards,
+    pl-pic-sway 6s ease-in-out 720ms infinite;
+}
+
+/* Scenes. Each one (see components/ui/Picture.tsx) is its own blob and its own doodles,
+   and moves in its own way. Everything moves slowly and a little (a few pixels or
+   degrees, transform and opacity only, so it costs next to nothing). The global
+   reduced-motion rule turns every loop into one instant step, so for people who ask
+   for less motion the picture just rests in the pose below. */
+
+/* orbit: the ring turns once a minute, the doodles ride on it */
+.pl-pic-spin {
+  transform-origin: 60px 60px;
+  animation: pl-pic-spin 64s linear infinite;
+}
+
+/* sparks: short rays that twinkle in two groups, taking turns */
+.pl-pic-tick {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.5);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.pl-pic-twinkle {
+  opacity: 0.5;
+  animation: pl-pic-twinkle 2.8s ease-in-out infinite;
+}
+.pl-pic-twinkle--b {
+  animation-delay: -1.4s;
+}
+
+/* ripples: three rings spreading out and fading, one after the other */
+.pl-pic-ripple {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.3);
+  stroke-width: 1.6;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pl-pic-ripple 4.2s ease-out infinite;
+}
+.pl-pic-ripple--1 {
+  opacity: 0.26;
+}
+.pl-pic-ripple--2 {
+  opacity: 0.17;
+  animation-delay: -1.4s;
+}
+.pl-pic-ripple--3 {
+  opacity: 0.1;
+  animation-delay: -2.8s;
+}
+
+/* confetti, and the pieces in the other scenes: each drifts a little, never in step
+   with the next (n1 to n6 set the timing) */
+.pl-pic-move,
+.pl-pic-sprig {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pl-pic-move {
+  animation: pl-pic-drift 4.4s ease-in-out infinite alternate;
+}
+.pl-pic-n1 > .pl-pic-move {
+  animation-duration: 4.1s;
+  animation-delay: -0.6s;
+}
+.pl-pic-n2 > .pl-pic-move {
+  animation-duration: 5s;
+  animation-delay: -2.1s;
+}
+.pl-pic-n3 > .pl-pic-move {
+  animation-duration: 3.6s;
+  animation-delay: -1.2s;
+}
+.pl-pic-n4 > .pl-pic-move {
+  animation-duration: 4.7s;
+  animation-delay: -3s;
+}
+.pl-pic-n5 > .pl-pic-move {
+  animation-duration: 5.4s;
+  animation-delay: -0.3s;
+}
+.pl-pic-n6 > .pl-pic-move {
+  animation-duration: 4.3s;
+  animation-delay: -2.6s;
+}
+/* the plus in sparks gives a quarter turn now and then, and sits still between */
+.pl-pic--sparks .pl-pic-doodle--plus > .pl-pic-move {
+  animation: pl-pic-turn 7s ease-in-out infinite;
+}
+
+/* sprigs: the two plants sway from their roots */
+.pl-pic-sprig {
+  transform-origin: 50% 100%;
+  animation: pl-pic-leafsway 5.2s ease-in-out infinite alternate;
+}
+.pl-pic-sprig--r {
+  animation-duration: 6.1s;
+  animation-delay: -2s;
+}
+
+/* The flat pill button, for <button> and <a> alike: solid for the action a screen is
+   about (primary), a soft tint for the other one (secondary). */
+.pl-btn {
+  height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9999px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease, opacity 150ms ease;
+}
+.pl-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.pl-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.pl-btn:focus-visible {
+  border-radius: 9999px;
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.pl-btn--primary {
+  color: var(--flat-card);
+  background-color: var(--text);
+}
+.pl-btn--secondary {
+  color: var(--text);
+  background-color: rgb(var(--text-rgb) / 0.08);
+}
+
+@keyframes pl-pic-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+}
+@keyframes pl-pic-icon-in {
+  from {
+    opacity: 0;
+    transform: rotate(-34deg) scale(0.4);
+  }
+}
+@keyframes pl-pic-doodle-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+@keyframes pl-pic-breathe {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.04) rotate(2.5deg);
+  }
+}
+@keyframes pl-pic-sway {
+  0%,
+  100% {
+    transform: rotate(-8deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-3deg) translateY(-3px);
+  }
+}
+@keyframes pl-pic-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pl-pic-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes pl-pic-ripple {
+  0% {
+    transform: scale(0.82);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.34;
+  }
+  100% {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+@keyframes pl-pic-drift {
+  from {
+    transform: translate(-1.5px, 2.5px) rotate(-7deg);
+  }
+  to {
+    transform: translate(1.5px, -2.5px) rotate(7deg);
+  }
+}
+@keyframes pl-pic-turn {
+  0%,
+  55% {
+    transform: rotate(0deg);
+  }
+  85%,
+  100% {
+    transform: rotate(90deg);
+  }
+}
+@keyframes pl-pic-leafsway {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+/* ── Popups ──────────────────────────────────────────────────────────────────
+   One look for every pop-up (components/ui/Popup.tsx): the flat card above
+   with a picture on its top edge, a soft serif title, a quiet line of text and
+   flat pill buttons. */
+
+.pl-pop-root {
+  position: fixed;
+  inset: 0;
+  z-index: 70; /* above the menu drawer and the writing-controls sheet (50) */
+}
+
+.pl-pop-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay);
+  touch-action: none;
+  animation: pl-pop-fade 200ms ease backwards;
+}
+
+/* Lays the card out; the card is the only part that takes taps. */
+.pl-pop-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 58px) 12px 12px; /* the top gap is room for the picture */
+  pointer-events: none;
+}
+.pl-pop-wrap[data-placement="bottom"] {
+  align-items: flex-end;
+}
+.pl-pop-wrap[data-placement="center"] {
+  align-items: center;
+}
+
+.pl-pop-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 400px;
+  max-height: 100%;
+  border-radius: 28px;
+  color: var(--text);
+  background-color: var(--flat-card);
+  box-shadow: 0 0 0 1px var(--flat-line);
+  outline: none;
+  pointer-events: auto;
+  animation: pl-pop-rise 340ms cubic-bezier(0.22, 1.1, 0.36, 1) backwards;
+}
+
+.pl-pop-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 58px 24px 22px;
+  border-radius: inherit;
+  text-align: center;
+}
+
+.pl-pop-title {
+  margin: 0;
+  font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.pl-pop-desc {
+  max-width: 30ch;
+  margin: 8px auto 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-soft);
+  color: rgb(var(--text-rgb) / 0.7);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.pl-pop-content {
+  margin-top: 18px;
+  text-align: left;
+}
+
+.pl-pop-note {
+  margin: 10px 4px 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.pl-pop-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* A flat, soft text box. 16px on purpose: anything smaller makes iOS Safari
+   zoom the page on focus. */
+.pl-pop-field {
+  display: block;
+  width: 100%;
+  resize: none;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 18px;
+  background-color: rgb(var(--text-rgb) / 0.05);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  outline: none;
+  transition: box-shadow 160ms ease;
+}
+.pl-pop-field::placeholder {
+  color: rgb(var(--text-rgb) / 0.58);
+}
+/* Wins over the app-wide keyboard-focus outline, which would square the corners. */
+.pl-pop-field:focus-visible {
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--text-rgb) / 0.3);
+  outline: none;
+}
+
+/* The pop-up's action row shares the button look in "Flat style"; this only lays the buttons out side by side. */
+.pl-pop-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@keyframes pl-pop-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pl-pop-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.97);
+  }
+}
+
+/* ── Consistency page ────────────────────────────────────────────────────────
+   components/consistency/*, opened from the dashboard's streak card. Flat cards,
+   one picture on the hero, round day dots. How full a day looks is a level from
+   0 to 4 (data-level), shared by the month calendar, the year strip and the
+   legend; levels 3 and 4 flip to the card colour for their numbers, and the jump
+   between 2 and 3 is on purpose: it keeps every number readable in light and dark. */
+
+.pl-cons {
+  --lv0: rgb(var(--text-rgb) / 0.06);
+  --lv1: rgb(var(--text-rgb) / 0.12);
+  --lv2: rgb(var(--text-rgb) / 0.26);
+  --lv3: rgb(var(--text-rgb) / 0.72);
+  --lv4: var(--text);
+  min-height: 100vh;
+  padding: env(safe-area-inset-top) 0 72px;
+  background: var(--paper);
+  color: var(--text);
+}
+
+/* The dashboard's streak card is a link to this page; it keeps its round corners while it
+   has keyboard focus (the app-wide focus style would square them off). */
+.pl-streak-card:focus-visible {
+  border-radius: 1rem;
+}
+
+/* The serif voice: titles and the big numbers. */
+.pl-cons-title,
+.pl-cons-count,
+.pl-cons-h2,
+.pl-cons-month,
+.pl-cons-chip-n,
+.pl-cons-words span,
+.pl-cons-medal-disc {
+  font-family: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+
+.pl-cons-head {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  padding: 10px 12px;
+}
+.pl-cons-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  color: var(--text);
+  transition: background-color 140ms ease;
+}
+.pl-cons-back:active {
+  background: var(--active);
+}
+.pl-cons-back:focus-visible {
+  border-radius: 9999px;
+}
+.pl-cons-title {
+  margin: 0;
+  text-align: center;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+}
+
+.pl-cons-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* A pop-up's picture sits over a dimmed backdrop; the hero's sits on the bare page, where
+   the usual clay blob would vanish into the clay paper in light mode. So here it is casper. */
+.pl-cons-hero {
+  --flat-blob: var(--casper);
+}
+.dark .pl-cons-hero {
+  --flat-blob: #3a3a3a;
+}
+.pl-cons-hero,
+.pl-cons-card {
+  border-radius: 28px;
+  background: var(--flat-card);
+  box-shadow: 0 0 0 1px var(--flat-line);
+}
+.pl-cons-card {
+  padding: 20px 18px;
+}
+
+/* The hero: the picture straddles its top edge, like the one on a pop-up. */
+.pl-cons-hero {
+  position: relative;
+  margin-top: 66px;
+  padding: 60px 22px 24px;
+  text-align: center;
+}
+.pl-cons-streak {
+  margin: 0;
+}
+.pl-cons-count {
+  display: block;
+  font-size: 72px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.pl-cons-unit {
+  display: block;
+  margin-top: 8px;
+  font-size: 15px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-note {
+  max-width: 30ch;
+  margin: 14px auto 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(var(--text-rgb) / 0.7);
+  text-wrap: pretty;
+}
+.pl-cons-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 190px;
+  margin-top: 22px;
+  text-decoration: none;
+}
+
+/* The three records. */
+.pl-cons-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.pl-cons-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 96px;
+  padding: 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--flat-card);
+  box-shadow: 0 0 0 1px var(--flat-line);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease;
+}
+.pl-cons-chip:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.pl-cons-chip:disabled {
+  cursor: default;
+}
+.pl-cons-chip:focus-visible {
+  border-radius: 22px;
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.pl-cons-chip-n {
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.pl-cons-chip-l {
+  font-size: 12px;
+  line-height: 1.3;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+
+/* The calendar and the day under it. */
+.pl-cons-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scroll-margin-top: 12px;
+}
+.pl-cons-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pl-cons-month {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.pl-cons-nav {
+  display: flex;
+  gap: 6px;
+}
+.pl-cons-nav-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: rgb(var(--text-rgb) / 0.06);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease, opacity 150ms ease;
+}
+.pl-cons-nav-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.pl-cons-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.pl-cons-nav-btn:focus-visible {
+  border-radius: 9999px;
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.pl-cons-dow {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 11px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 6px;
+  min-height: calc(5 * 38px + 4 * 6px); /* five rows, so most months don't change the page's height */
+  align-content: start;
+  touch-action: pan-y; /* up and down scroll the page; sideways is ours, for swiping between months */
+  animation: pl-cons-slide 240ms ease backwards;
+}
+.pl-cons-grid[data-dir="1"] {
+  --from: 18px;
+}
+.pl-cons-grid[data-dir="-1"] {
+  --from: -18px;
+}
+.pl-cons-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 38px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--lv0);
+  color: rgb(var(--text-rgb) / 0.72);
+  font: inherit;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease;
+}
+.pl-cons [data-level="0"] {
+  background: var(--lv0);
+}
+.pl-cons [data-level="1"] {
+  background: var(--lv1);
+}
+.pl-cons [data-level="2"] {
+  background: var(--lv2);
+}
+.pl-cons [data-level="3"] {
+  background: var(--lv3);
+}
+.pl-cons [data-level="4"] {
+  background: var(--lv4);
+}
+.pl-cons-day[data-level="1"],
+.pl-cons-day[data-level="2"] {
+  color: var(--text);
+}
+.pl-cons-day[data-level="3"],
+.pl-cons-day[data-level="4"] {
+  color: var(--flat-card);
+}
+.pl-cons-day:disabled {
+  background: transparent;
+  color: rgb(var(--text-rgb) / 0.3);
+  cursor: default;
+}
+.pl-cons-day[data-today]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+.pl-cons-day:active:not(:disabled) {
+  transform: scale(0.9);
+}
+/* The picked day wears a ring with a gap inside it, so it shows on every level. */
+.pl-cons-day[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--text), inset 0 0 0 4px var(--flat-card);
+  animation: pl-cons-pop 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pl-cons-day:focus-visible {
+  border-radius: 9999px;
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.pl-cons-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-legend-dots {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.pl-cons-legend-dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+}
+
+.pl-cons-detail {
+  animation: pl-cons-swap 240ms ease backwards;
+}
+.pl-cons-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.pl-cons-h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+.pl-cons-tag {
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: rgb(var(--text-rgb) / 0.08);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.pl-cons-words {
+  margin: 12px 0 0;
+  font-size: 15px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-words span {
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.pl-cons-bar {
+  height: 10px;
+  margin-top: 14px;
+  border-radius: 9999px;
+  background: rgb(var(--text-rgb) / 0.08);
+  overflow: hidden;
+}
+.pl-cons-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transform-origin: left;
+  animation: pl-cons-grow 560ms cubic-bezier(0.22, 1, 0.36, 1) 80ms backwards;
+}
+.pl-cons-bar-note {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-stories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-cons-stories li {
+  min-width: 0; /* so a long title is cut off inside the card instead of pushing the page wider */
+  max-width: 100%;
+}
+.pl-cons-story {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  background: rgb(var(--text-rgb) / 0.06);
+  color: var(--text);
+  font-size: 13px;
+  text-decoration: none;
+  transition: transform 120ms ease;
+}
+.pl-cons-story:active {
+  transform: scale(0.97);
+}
+.pl-cons-story:focus-visible {
+  border-radius: 9999px;
+}
+.pl-cons-story-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-cons-story b {
+  flex: none;
+  font-weight: 500;
+}
+.pl-cons-empty {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+
+/* Section headings, and the past-year strip. */
+.pl-cons-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pl-cons-sub {
+  font-size: 13px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-year {
+  margin: 0 -18px;
+  padding: 0 18px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pl-cons-year::-webkit-scrollbar {
+  display: none;
+}
+.pl-cons-year-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: 14px repeat(7, 12px);
+  grid-auto-columns: 12px;
+  gap: 3px;
+  width: max-content;
+}
+.pl-cons-ml {
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-yd {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--lv0);
+}
+.pl-cons-yd[data-empty] {
+  background: transparent;
+}
+.pl-cons-yd[data-sel] {
+  outline: 2px solid var(--text);
+}
+.pl-cons-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+
+/* Your week: seven pill bars. */
+.pl-cons-rhythm {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  height: 132px;
+}
+.pl-cons-rbtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pl-cons-rbtn:disabled {
+  cursor: default;
+}
+.pl-cons-rbtn:focus-visible {
+  border-radius: 14px;
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.pl-cons-rbox {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+.pl-cons-pill {
+  display: block;
+  width: 100%;
+  max-width: 28px;
+  min-height: 6px;
+  border-radius: 9999px;
+  background: rgb(var(--text-rgb) / 0.14);
+  transform-origin: bottom;
+  transition: background-color 160ms ease;
+  animation: pl-cons-rise 560ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+.pl-cons-rbtn[aria-pressed="true"] .pl-cons-pill {
+  background: var(--text);
+}
+.pl-cons-letter {
+  flex: none;
+  font-size: 12px;
+  line-height: 14px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-rbtn[aria-pressed="true"] .pl-cons-letter {
+  color: var(--text);
+  font-weight: 600;
+}
+.pl-cons-line {
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Streak medals. */
+.pl-cons-medals {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.pl-cons-medal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pl-cons-medal-disc {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 48px;
+  aspect-ratio: 1;
+  border: 1.5px solid transparent;
+  border-radius: 9999px;
+  background: var(--text);
+  color: var(--flat-card);
+  font-size: 19px;
+  line-height: 1;
+  transition: transform 120ms ease;
+}
+.pl-cons-medal[data-reached="false"] .pl-cons-medal-disc {
+  border-color: rgb(var(--text-rgb) / 0.3);
+  border-style: dashed;
+  background: transparent;
+  color: rgb(var(--text-rgb) / 0.72);
+}
+.pl-cons-medal[data-next] .pl-cons-medal-disc {
+  border-color: rgb(var(--text-rgb) / 0.7);
+}
+.pl-cons-medal:active .pl-cons-medal-disc {
+  transform: scale(0.92);
+}
+.pl-cons-medal:focus-visible {
+  border-radius: 14px;
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.pl-cons-medal-l {
+  font-size: 11px;
+  color: rgb(var(--text-rgb) / 0.7);
+}
+
+@keyframes pl-cons-slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 0px));
+  }
+}
+@keyframes pl-cons-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes pl-cons-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pl-cons-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes pl-cons-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
   }
 }

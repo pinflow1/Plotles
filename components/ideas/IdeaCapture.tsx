@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Lightbulb, X } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 import type { Idea } from "@prisma/client";
 import { api, ApiError } from "@/lib/api-client";
 import { useEditorPreferences } from "@/lib/editor-preferences";
+import { useKeyboardInset } from "@/lib/use-keyboard-inset";
+import { Popup, PopupButton } from "@/components/ui/Popup";
 
 // Signed-in screens only. A whitelist on purpose: login/register (and the "/"
 // redirect) never show the button, and a new signed-in route has to opt in
@@ -13,38 +15,10 @@ import { useEditorPreferences } from "@/lib/editor-preferences";
 // /dashboard (its header already has its own lightbulb).
 const SHOW_ON = ["/projects", "/settings", "/editor", "/collaborate"];
 
-// How much of the bottom of the screen the on-screen keyboard covers. Fixed
-// elements are anchored to the layout viewport, which the keyboard sits on
-// top of — so anything that has to stay reachable while typing is lifted by
-// this much.
-function useKeyboardInset(): number {
-  const [inset, setInset] = useState(0);
-
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const update = () => {
-      const covered = window.innerHeight - vv.height - vv.offsetTop;
-      // A browser toolbar sliding in or out moves this by a few dozen px, and
-      // pinch-zoom shrinks the visual viewport too — neither is a keyboard.
-      setInset(vv.scale <= 1.05 && covered > 100 ? Math.round(covered) : 0);
-    };
-    update();
-    vv.addEventListener("resize", update);
-    vv.addEventListener("scroll", update);
-    return () => {
-      vv.removeEventListener("resize", update);
-      vv.removeEventListener("scroll", update);
-    };
-  }, []);
-
-  return inset;
-}
-
 /**
  * Floating lightbulb: drop an idea from any signed-in screen without leaving
  * what you're doing. Mounted once in the root layout. Tap → small capture
- * sheet → Save; the idea goes to /api/ideas and the same
+ * pop-up → Save; the idea goes to /api/ideas and the same
  * "plotless:idea-added" event the menu's quick-jot box uses, so the Ideas
  * page and the Dashboard preview pick it up at once.
  */
@@ -67,7 +41,7 @@ export function IdeaCapture() {
   // only hides the button while you're actually in the editor.
   const visible = onSignedInScreen && !(inEditor && focusMode);
 
-  // Moving to another screen closes the sheet; the draft stays.
+  // Moving to another screen closes the pop-up; the draft stays.
   useEffect(() => setOpen(false), [pathname]);
 
   useEffect(() => {
@@ -75,15 +49,6 @@ export function IdeaCapture() {
     const t = setTimeout(() => setSaved(false), 2200);
     return () => clearTimeout(t);
   }, [saved]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
 
   async function save() {
     const body = draft.trim();
@@ -143,71 +108,49 @@ export function IdeaCapture() {
         </div>
       )}
 
-      {open && (
-        <>
-          <style>{`@keyframes idea-fade-in { from { opacity: 0; } to { opacity: 1; } } @keyframes idea-sheet-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }`}</style>
-          <div
-            onClick={() => setOpen(false)}
-            className="fixed inset-0 z-[55] bg-overlay"
-            style={{ animation: "idea-fade-in 180ms ease" }}
-            aria-hidden="true"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="New idea"
-            style={{
-              bottom: keyboard,
-              paddingBottom: keyboard ? 16 : "calc(env(safe-area-inset-bottom) + 16px)",
-              animation: "idea-sheet-in 180ms cubic-bezier(.32,.72,0,1)",
-            }}
-            className="fixed inset-x-0 z-[60] rounded-t-sheet bg-paper px-5 pt-3 shadow-[0_-10px_30px_rgba(0,0,0,0.14)]"
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs font-bold tracking-[0.16em] text-text">NEW IDEA</span>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close"
-                className="-mr-2 rounded-lg p-2 text-text-soft active:bg-active"
-              >
-                <X size={18} strokeWidth={1.6} />
-              </button>
-            </div>
-
-            {/* 16px text on purpose: anything smaller makes iOS Safari zoom the page on focus. */}
-            <textarea
-              autoFocus
-              value={draft}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                setError(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault();
-                  save();
-                }
-              }}
-              rows={4}
-              aria-label="Idea"
-              placeholder="A line, a character, a what-if…"
-              className="w-full resize-none rounded-xl border border-divider bg-transparent px-3 py-2.5 text-base text-text outline-none placeholder:text-text-soft focus-visible:border-text"
-            />
-
-            {error && <p className="mt-2 text-sm text-text-soft">{error}</p>}
-
-            <button
-              type="button"
-              onClick={save}
-              disabled={!draft.trim() || saving}
-              className="mt-3 flex w-full items-center justify-center rounded-xl bg-strong py-2.5 text-sm font-semibold text-on-strong disabled:opacity-40"
-            >
+      <Popup
+        open={open}
+        onClose={() => setOpen(false)}
+        icon={Lightbulb}
+        scene="sparks"
+        title="New idea"
+        description="Jot it down now. You'll find it in Ideas."
+        placement="bottom"
+        actions={
+          <>
+            <PopupButton variant="secondary" onClick={() => setOpen(false)}>
+              Not now
+            </PopupButton>
+            <PopupButton onClick={save} disabled={!draft.trim() || saving}>
               {saving ? "Saving…" : "Save idea"}
-            </button>
-          </div>
-        </>
-      )}
+            </PopupButton>
+          </>
+        }
+      >
+        <textarea
+          autoFocus
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setError(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              save();
+            }
+          }}
+          rows={3}
+          aria-label="Idea"
+          placeholder="A line, a character, a what-if…"
+          className="pl-pop-field"
+        />
+        {error && (
+          <p role="alert" className="pl-pop-note">
+            {error}
+          </p>
+        )}
+      </Popup>
     </>
   );
 }
