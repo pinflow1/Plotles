@@ -32,6 +32,10 @@ type PopupProps = {
   /** "bottom" rests above the on-screen keyboard (use it when there is a text box);
    *  "center" suits a plain yes-or-no question. */
   placement?: "bottom" | "center";
+  /** For a pop-up that goes through steps (menu, form, done) without closing in between: change this when the step
+   *  changes. If the change removed whatever had focus, focus moves back into the card, so the keyboard and screen
+   *  readers aren't left on the page behind it. */
+  focusKey?: string | number;
   /** Whatever belongs between the description and the buttons. */
   children?: ReactNode;
   /** The pill buttons — <PopupButton>s. */
@@ -47,7 +51,7 @@ export function Popup(props: PopupProps) {
   return createPortal(<PopupCard {...props} />, document.body);
 }
 
-function PopupCard({ onClose, title, description, icon: Icon, scene, placement = "bottom", children, actions }: PopupProps) {
+function PopupCard({ onClose, title, description, icon: Icon, scene, placement = "bottom", focusKey, children, actions }: PopupProps) {
   const keyboard = useKeyboardInset();
   const cardRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
@@ -62,15 +66,20 @@ function PopupCard({ onClose, title, description, icon: Icon, scene, placement =
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
+  // Where focus goes. On opening: a text box with autoFocus has already taken it;
+  // otherwise the button marked data-autofocus (the safe choice), otherwise the card
+  // itself. A pop-up that changes step (see focusKey) runs this again, because the
+  // change may have replaced whatever had focus; if focus is still inside, it stays.
+  useEffect(() => {
+    const card = cardRef.current;
+    if (card && !card.contains(document.activeElement)) {
+      (card.querySelector<HTMLElement>("[data-autofocus]") ?? card).focus({ preventScroll: true });
+    }
+  }, [focusKey]);
+
   useEffect(() => {
     const card = cardRef.current;
     if (!card) return;
-
-    // Put focus inside. A text box with autoFocus has already taken it; otherwise
-    // the button marked data-autofocus (the safe choice), otherwise the card itself.
-    if (!card.contains(document.activeElement)) {
-      (card.querySelector<HTMLElement>("[data-autofocus]") ?? card).focus({ preventScroll: true });
-    }
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !e.isComposing) {
