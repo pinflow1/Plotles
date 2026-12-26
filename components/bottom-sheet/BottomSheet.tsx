@@ -13,8 +13,9 @@ import { ProjectGroup } from "@/components/bottom-sheet/ProjectGroup";
 import { ChaptersPanel } from "@/components/bottom-sheet/ChaptersPanel";
 import { CollaboratorsPanel } from "@/components/bottom-sheet/CollaboratorsPanel";
 import { OutlinePanel } from "@/components/bottom-sheet/OutlinePanel";
+import { NotesPanel } from "@/components/bottom-sheet/NotesPanel";
 
-type Subview = "main" | "chapters" | "collaborators" | "outline";
+type Subview = "main" | "chapters" | "collaborators" | "outline" | "notes";
 
 export function BottomSheet({
   editor,
@@ -105,11 +106,14 @@ export function BottomSheet({
             <CollaboratorsPanel projectId={projectId} isOwner={isOwner} onBack={() => setSubview("main")} />
           )}
           {subview === "outline" && <OutlinePanel editor={editor} onBack={() => setSubview("main")} />}
+          {subview === "notes" && (
+            <NotesPanel editor={editor} projectId={projectId} chapterId={activeChapterId} onBack={() => setSubview("main")} />
+          )}
 
           {subview === "main" && (
             <>
               <FormatGroup editor={editor} />
-              <InsertGroup editor={editor} />
+              <InsertGroup editor={editor} onNote={() => setSubview("notes")} />
               <NavigateGroup onFind={onFind} onChapters={() => setSubview("chapters")} onOutline={() => setSubview("outline")} />
               <div className="my-4 border-t border-divider" />
               <EnvironmentGroup />
