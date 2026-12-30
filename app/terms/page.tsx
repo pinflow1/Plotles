@@ -45,6 +45,7 @@ export default function TermsPage() {
             "Text you write in someone else’s story stays part of that story, even if you later leave or delete your account. The story’s owner decides what happens to it.",
             "If you own a story and delete it, it’s deleted for everyone who had access.",
             "On anonymous stories, writers appear under a generic name. Don’t try to work out who someone is. If you do see a real name (an owner can, when a writer chose to give one), keep it to yourself.",
+            "A note you write on a chapter is private to you unless you choose to share it, and only owners and editors can. A shared note can be read by every writer on that story.",
           ]}
         />
       </Section>
