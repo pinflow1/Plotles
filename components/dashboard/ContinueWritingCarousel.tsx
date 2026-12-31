@@ -1,15 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BookOpen } from "lucide-react";
 import type { Chapter, Project } from "@prisma/client";
+import { api } from "@/lib/api-client";
 import { formatWordCount } from "@/lib/format";
+import type { NextUpResponse } from "@/lib/next-up-types";
 import { computePace } from "@/lib/pace";
 
 export type CarouselProject = Project & { chapters: Chapter[] };
 
 /** With more stories than this, the dots give way to a "3 / 12" counter. */
 const MAX_DOTS = 8;
+
+/** The chapter a card is about: the one written in most recently. */
+function latestChapter(p: CarouselProject): Chapter | undefined {
+  return [...p.chapters].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
+}
+
+/** The "Next up" line on a card's chapter: the writer's own, or one a collaborator shared. */
+type NextLine = { text: string; from: string | null } | null;
 
 /**
  * The dashboard's "Continue Writing" card, one story per card. Swipe sideways
@@ -37,6 +47,34 @@ export function ContinueWritingCarousel({
   const activeIndex = found < 0 ? 0 : found;
   const many = projects.length > 1;
   const idsKey = projects.map((p) => p.id).join("|");
+
+  // "Next up" lines, loaded for the showing story and the ones either side of
+  // it (the cards a swipe is about to reveal), keyed by chapter. They arrive
+  // after the page does, so the page itself loads exactly as before.
+  const [lines, setLines] = useState<Record<string, NextLine>>({});
+  const asked = useRef(new Set<string>());
+
+  useEffect(() => {
+    for (const i of [activeIndex - 1, activeIndex, activeIndex + 1]) {
+      const project = projects[i];
+      const chapter = project ? latestChapter(project) : undefined;
+      if (!project || !chapter || asked.current.has(chapter.id)) continue;
+      asked.current.add(chapter.id);
+      api
+        .get<NextUpResponse>(`/api/projects/${project.id}/next-up?chapterId=${encodeURIComponent(chapter.id)}`)
+        .then((res) => {
+          const newest = [res.mine, ...res.others]
+            .filter((l): l is NonNullable<typeof l> => l !== null)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+          const line: NextLine = newest ? { text: newest.body, from: newest.mine ? null : newest.author } : null;
+          setLines((prev) => ({ ...prev, [chapter.id]: line }));
+        })
+        .catch(() => {
+          asked.current.delete(chapter.id); // try again the next time it is near
+        });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeIndex, idsKey]);
 
   /** How far the strip has to be scrolled for slide `index` to sit at its left edge. */
   const offsetOf = useCallback((index: number): number | null => {
@@ -87,7 +125,8 @@ export function ContinueWritingCarousel({
         className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scrollbar-hide"
       >
         {projects.map((p, i) => {
-          const chapter = [...p.chapters].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
+          const chapter = latestChapter(p);
+          const line = chapter ? lines[chapter.id] ?? null : null;
           const totalWords = p.chapters.reduce((sum, c) => sum + c.wordCount, 0);
           const pace = computePace(totalWords, p.goalWordCount, p.deadline);
           // Covers are big strings in the page, so only the showing story's
@@ -124,6 +163,15 @@ export function ContinueWritingCarousel({
                   <div className="mt-0.5 text-xs text-text-soft">{formatWordCount(totalWords)}</div>
                 </div>
               </div>
+
+              {line && (
+                <div className="mt-3 rounded-lg bg-active px-3 py-2">
+                  <div className="text-[10px] uppercase tracking-[0.1em] text-text-soft">
+                    Next up{line.from ? ` · ${line.from}` : ""}
+                  </div>
+                  <p className="mt-0.5 line-clamp-2 break-words text-sm text-text">{line.text}</p>
+                </div>
+              )}
 
               {pace && (
                 <div className="mt-3">

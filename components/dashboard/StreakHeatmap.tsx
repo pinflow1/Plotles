@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { buildStreakAndHeatmap, localDateKey, weekdayOf, type HeatmapDay } from "@/lib/streak-calc";
+import { PATTERN_TEXT, readPatterns } from "@/lib/writing-patterns";
+import { WritingPatternsPanel } from "@/components/dashboard/WritingPatternsPanel";
 
 // With an active daily goal to measure against (dailyGoalTotal > 0): three
 // steps up to fully reached. Without one, any day with words at all still
@@ -50,47 +52,69 @@ export function StreakHeatmap({ days, dailyGoalTotal }: { days: HeatmapDay[]; da
   );
   const weeks = toWeeks(heatmap);
 
-  return (
-    // The whole card opens the consistency page (pl-streak-card, in globals.css, keeps its corners round when focused).
-    <Link
-      href="/consistency"
-      aria-label={today ? `${streak} day${streak === 1 ? "" : "s"} in a row. See your consistency.` : "See your consistency."}
-      className="pl-streak-card mt-2 block rounded-2xl bg-surface p-5 active:opacity-90"
-    >
-      <div className="flex items-baseline gap-2">
-        <span className="font-serif text-3xl text-text">{today ? streak : "–"}</span>
-        <span className="text-sm text-text-soft">day{streak === 1 ? "" : "s"} in a row</span>
-        <ChevronRight size={18} strokeWidth={1.6} className="ml-auto self-center text-text-soft" />
-      </div>
+  // The row under the card opens a plain-language read of how this writer
+  // writes: see lib/writing-patterns.ts.
+  const [open, setOpen] = useState(false);
+  const patterns = useMemo(() => (heatmap.length > 0 ? readPatterns(heatmap) : null), [heatmap]);
 
-      <div className="mt-4 flex gap-[3px] overflow-x-auto scrollbar-hide">
-        {today
-          ? weeks.map((week, i) => (
-              <div key={i} className="flex flex-col gap-[3px]">
-                {week.map((day, j) =>
-                  day ? (
-                    <div
-                      key={j}
-                      title={`${day.date}: ${day.words} word${day.words === 1 ? "" : "s"}`}
-                      className={`h-[11px] w-[11px] rounded-[2px] ${intensityClass(day.words, dailyGoalTotal)}`}
-                    />
-                  ) : (
-                    <div key={j} className="h-[11px] w-[11px]" />
-                  )
-                )}
-              </div>
-            ))
-          : Array.from({ length: 13 }, (_, i) => (
-              <div key={i} className="flex flex-col gap-[3px]">
-                {Array.from({ length: 7 }, (_, j) => (
-                  <div key={j} className="h-[11px] w-[11px] rounded-[2px] bg-active/60" />
-                ))}
-              </div>
-            ))}
-      </div>
-      <div className="mt-2 text-[11px] text-text-soft">
-        Last 90 days{dailyGoalTotal > 0 ? " · full color means you hit that day's goal" : ""}
-      </div>
-    </Link>
+  return (
+    <section className="mt-2 rounded-2xl bg-surface">
+      {/* The card opens the consistency page (pl-streak-card, in globals.css, keeps its corners round when focused). */}
+      <Link
+        href="/consistency"
+        aria-label={today ? `${streak} day${streak === 1 ? "" : "s"} in a row. See your consistency.` : "See your consistency."}
+        className="pl-streak-card block rounded-2xl p-5 active:opacity-90"
+      >
+        <div className="flex items-baseline gap-2">
+          <span className="font-serif text-3xl text-text">{today ? streak : "–"}</span>
+          <span className="text-sm text-text-soft">day{streak === 1 ? "" : "s"} in a row</span>
+          <ChevronRight size={18} strokeWidth={1.6} className="ml-auto self-center text-text-soft" />
+        </div>
+
+        <div className="mt-4 flex gap-[3px] overflow-x-auto scrollbar-hide">
+          {today
+            ? weeks.map((week, i) => (
+                <div key={i} className="flex flex-col gap-[3px]">
+                  {week.map((day, j) =>
+                    day ? (
+                      <div
+                        key={j}
+                        title={`${day.date}: ${day.words} word${day.words === 1 ? "" : "s"}`}
+                        className={`h-[11px] w-[11px] rounded-[2px] ${intensityClass(day.words, dailyGoalTotal)}`}
+                      />
+                    ) : (
+                      <div key={j} className="h-[11px] w-[11px]" />
+                    )
+                  )}
+                </div>
+              ))
+            : Array.from({ length: 13 }, (_, i) => (
+                <div key={i} className="flex flex-col gap-[3px]">
+                  {Array.from({ length: 7 }, (_, j) => (
+                    <div key={j} className="h-[11px] w-[11px] rounded-[2px] bg-active/60" />
+                  ))}
+                </div>
+              ))}
+        </div>
+        <div className="mt-2 text-[11px] text-text-soft">
+          Last 90 days{dailyGoalTotal > 0 ? " · full color means you hit that day's goal" : ""}
+        </div>
+      </Link>
+
+      {patterns && (
+        <div className="px-5 pb-4">
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="flex w-full items-center gap-1 text-left text-xs text-text-soft"
+          >
+            How you write: {PATTERN_TEXT[patterns.kind].title}
+            <ChevronDown size={14} strokeWidth={1.8} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+          </button>
+          {open && <WritingPatternsPanel patterns={patterns} spanDays={heatmap.length} />}
+        </div>
+      )}
+    </section>
   );
 }

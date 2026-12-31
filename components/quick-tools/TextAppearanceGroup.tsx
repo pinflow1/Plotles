@@ -9,23 +9,7 @@ import { useTheme } from "@/lib/theme-context";
 import { Stepper } from "@/components/ui/Stepper";
 import { Segmented } from "@/components/ui/Segmented";
 import { Accordion } from "@/components/quick-tools/Accordion";
-
-// Swatches are filtered to the 3 of 5 brand colors that stay readable
-// against the current theme's background — Casper reads almost identical
-// in lightness to Clay White (light mode), and Charcoal reads almost
-// identical to Deep Black (dark mode), so those two are hidden per-theme.
-const SWATCHES: Record<"light" | "dark", { value: string; name: string }[]> = {
-  light: [
-    { value: "#242424", name: "Charcoal" },
-    { value: "#111111", name: "Deep Black" },
-    { value: "#8E8E8E", name: "Gray" },
-  ],
-  dark: [
-    { value: "#D8D2C4", name: "Clay White" },
-    { value: "#C9C7C2", name: "Casper" },
-    { value: "#8E8E8E", name: "Gray" },
-  ],
-};
+import { TEXT_SWATCHES } from "@/lib/text-colors";
 
 const ALIGN_OPTIONS = [
   { value: "left", icon: AlignLeft },
@@ -62,8 +46,8 @@ export function TextAppearanceGroup({
       </Row>
 
       <Accordion id="color" label="Text Color" open={openAccordion === "color"} onToggle={toggle}>
-        <div className="flex gap-3 pb-2">
-          {SWATCHES[resolvedTheme].map((s) => (
+        <div className="flex flex-wrap items-center gap-3 pb-2">
+          {TEXT_SWATCHES[resolvedTheme].map((s) => (
             <button
               key={s.value}
               aria-label={s.name}
@@ -75,6 +59,9 @@ export function TextAppearanceGroup({
               }}
             />
           ))}
+          <button onClick={() => editor?.chain().focus().unsetColor().run()} className="text-xs text-text-soft active:text-text">
+            Default
+          </button>
         </div>
       </Accordion>
 

@@ -14,8 +14,10 @@ import Link from "@tiptap/extension-link";
 import ImageExtension from "@tiptap/extension-image";
 import { ChevronLeft, Pencil } from "lucide-react";
 import type { Chapter, CollaboratorRole } from "@prisma/client";
+import { api } from "@/lib/api-client";
 import { useEditorPreferences } from "@/lib/editor-preferences";
 import { useSessionCache } from "@/lib/session-cache";
+import { useChapterSwipe } from "@/lib/use-chapter-swipe";
 import { useWordCountSync } from "@/lib/use-word-count-sync";
 import { Manuscript } from "@/components/editor/Manuscript";
 import { SelectionToolbar } from "@/components/editor/SelectionToolbar";
@@ -46,6 +48,7 @@ export function EditorView({
   const [qtOpen, setQtOpen] = useState(false);
   const [qtView, setQtView] = useState<"main" | "find">("main");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
 
   const { focusMode } = useEditorPreferences();
   const sessionCache = useSessionCache();
@@ -148,6 +151,55 @@ export function EditorView({
     setQtOpen(true);
   }
 
+  // A short label near the top says where a swipe landed, then goes away.
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(null), 1800);
+    return () => clearTimeout(t);
+  }, [flash]);
+
+  // Swipe on the page: left goes on to the next chapter or, after the last one,
+  // adds a new chapter; right goes back to the previous chapter (and does
+  // nothing on the first). A last chapter that is still empty doesn't get
+  // another one after it, so a stray swipe can't pile up blank chapters.
+  const addingChapter = useRef(false);
+  async function swipeChapter(direction: "left" | "right") {
+    const index = chapters.findIndex((c) => c.id === activeChapterId);
+    if (direction === "right") {
+      const previous = index > 0 ? chapters[index - 1] : undefined;
+      if (!previous) return;
+      setActiveChapterId(previous.id);
+      setFlash(previous.title);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    const next = chapters[index + 1];
+    if (next) {
+      setActiveChapterId(next.id);
+      setFlash(next.title);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    if (!canEdit || !editor || editor.isEmpty || addingChapter.current) return;
+    addingChapter.current = true;
+    try {
+      const { chapter } = await api.post<{ chapter: Chapter }>(`/api/projects/${project.id}/chapters`, {});
+      setChapters((prev) => [...prev, chapter]);
+      setActiveChapterId(chapter.id);
+      setFlash("New chapter");
+      window.scrollTo({ top: 0 });
+    } catch (err) {
+      setFlash(err instanceof Error ? err.message : "Couldn't add a chapter.");
+    } finally {
+      addingChapter.current = false;
+    }
+  }
+
+  const swipe = useChapterSwipe({
+    enabled: !focusMode && !sheetOpen && !qtOpen && !drawerOpen,
+    onSwipe: swipeChapter,
+  });
+
   return (
     <div className="relative">
       <header
@@ -181,7 +233,20 @@ export function EditorView({
         </button>
       </header>
 
-      <Manuscript editor={editor} />
+      <div onTouchStart={swipe.onTouchStart} onTouchEnd={swipe.onTouchEnd} onTouchCancel={swipe.onTouchCancel}>
+        <Manuscript editor={editor} />
+      </div>
+
+      {flash && (
+        <div
+          role="status"
+          className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+56px)] z-30 flex justify-center px-6"
+        >
+          <span className="max-w-full truncate rounded-full bg-surface px-4 py-1.5 text-xs text-text shadow-[0_6px_20px_-6px_rgba(0,0,0,0.3)]">
+            {flash}
+          </span>
+        </div>
+      )}
 
       <SelectionToolbar editor={editor} onMore={() => setSheetOpen(true)} hidden={focusMode || sheetOpen || qtOpen} />
 
@@ -211,6 +276,9 @@ export function EditorView({
         onOpenChange={setQtOpen}
         view={qtView}
         onViewChange={setQtView}
+        projectId={project.id}
+        chapterId={activeChapterId}
+        canEdit={canEdit}
       />
 
       <NavDrawer open={drawerOpen} onOpenChange={setDrawerOpen} user={user} active="editor" />
