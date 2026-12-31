@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import type { Chapter } from "@prisma/client";
 import { useRouter } from "next/navigation";
+import { api } from "@/lib/api-client";
+import { fileToCoverDataUrl } from "@/lib/image-resize";
 import { useDragSheet } from "@/lib/use-drag-sheet";
 import { FormatGroup } from "@/components/bottom-sheet/FormatGroup";
 import { InsertGroup } from "@/components/bottom-sheet/InsertGroup";
@@ -13,9 +15,18 @@ import { ProjectGroup } from "@/components/bottom-sheet/ProjectGroup";
 import { ChaptersPanel } from "@/components/bottom-sheet/ChaptersPanel";
 import { CollaboratorsPanel } from "@/components/bottom-sheet/CollaboratorsPanel";
 import { OutlinePanel } from "@/components/bottom-sheet/OutlinePanel";
+import { LinkPanel } from "@/components/bottom-sheet/LinkPanel";
 import { NotesPanel } from "@/components/bottom-sheet/NotesPanel";
 
-type Subview = "main" | "chapters" | "collaborators" | "outline" | "notes";
+type Subview = "main" | "chapters" | "collaborators" | "outline" | "link" | "notes";
+type CoverState = "idle" | "busy" | "done" | "error";
+
+const COVER_NOTES: Record<CoverState, string | undefined> = {
+  idle: undefined,
+  busy: "Uploading…",
+  done: "Updated",
+  error: "Could not save, try again",
+};
 
 export function BottomSheet({
   editor,
@@ -44,15 +55,36 @@ export function BottomSheet({
 }) {
   const router = useRouter();
   const [subview, setSubview] = useState<Subview>("main");
+  const [coverState, setCoverState] = useState<CoverState>("idle");
+  const coverInputRef = useRef<HTMLInputElement>(null);
   const { panelRef, dimmerRef, setOpen, startDrag } = useDragSheet({ axis: "y", direction: 1, onOpenChange });
 
   useEffect(() => setOpen(open), [open, setOpen]);
   useEffect(() => {
-    if (!open) setSubview("main");
+    if (!open) {
+      setSubview("main");
+      setCoverState((s) => (s === "busy" ? s : "idle"));
+    }
   }, [open]);
+
+  async function onCoverPicked(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // so the same picture can be chosen again later
+    if (!file || !canEdit) return;
+    setCoverState("busy");
+    try {
+      const coverUrl = await fileToCoverDataUrl(file);
+      await api.patch(`/api/projects/${projectId}`, { coverUrl });
+      setCoverState("done");
+    } catch {
+      setCoverState("error");
+    }
+  }
 
   return (
     <>
+      <input ref={coverInputRef} type="file" accept="image/*" onChange={onCoverPicked} className="hidden" />
+
       <div ref={dimmerRef} onClick={() => setOpen(false)} className="pointer-events-none fixed inset-0 z-40 bg-overlay opacity-0" aria-hidden="true" />
 
       {/* Persistent handle: tap to open, or drag from anywhere along this
@@ -106,6 +138,16 @@ export function BottomSheet({
             <CollaboratorsPanel projectId={projectId} isOwner={isOwner} onBack={() => setSubview("main")} />
           )}
           {subview === "outline" && <OutlinePanel editor={editor} onBack={() => setSubview("main")} />}
+          {subview === "link" && (
+            <LinkPanel
+              editor={editor}
+              onBack={() => setSubview("main")}
+              onDone={() => {
+                setSubview("main");
+                setOpen(false);
+              }}
+            />
+          )}
           {subview === "notes" && (
             <NotesPanel editor={editor} projectId={projectId} chapterId={activeChapterId} onBack={() => setSubview("main")} />
           )}
@@ -113,7 +155,13 @@ export function BottomSheet({
           {subview === "main" && (
             <>
               <FormatGroup editor={editor} />
-              <InsertGroup editor={editor} onNote={() => setSubview("notes")} />
+              <InsertGroup
+                editor={editor}
+                canEdit={canEdit}
+                onLink={() => setSubview("link")}
+                onNote={() => setSubview("notes")}
+                onInserted={() => setOpen(false)}
+              />
               <NavigateGroup onFind={onFind} onChapters={() => setSubview("chapters")} onOutline={() => setSubview("outline")} />
               <div className="my-4 border-t border-divider" />
               <EnvironmentGroup />
@@ -121,6 +169,9 @@ export function BottomSheet({
               <ProjectGroup
                 onChapters={() => setSubview("chapters")}
                 onCollaborators={() => setSubview("collaborators")}
+                onCover={canEdit ? () => coverInputRef.current?.click() : null}
+                coverBusy={coverState === "busy"}
+                coverNote={COVER_NOTES[coverState]}
                 onExport={
                   canEdit
                     ? () => {

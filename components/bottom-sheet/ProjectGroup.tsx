@@ -33,19 +33,31 @@ export function ProjectGroup({
   onCollaborators,
   onExport,
   onSettings,
+  onCover,
+  coverBusy,
+  coverNote,
 }: {
   onChapters: () => void;
   onCollaborators: () => void;
   // Left out (or null) when this person can't export — only the owner and editors can.
   onExport?: (() => void) | null;
   onSettings: () => void;
+  // Opens the picture picker for the story cover. Left out (or null) for people who can't edit.
+  onCover?: (() => void) | null;
+  coverBusy?: boolean;
+  coverNote?: string;
 }) {
   return (
     <div>
       <GroupLabel>Project</GroupLabel>
       <ProjectRow icon={BookOpen} label="Chapters" onClick={onChapters} />
-      {/* Cover creation isn't built yet — stubbed per the brief. */}
-      <ProjectRow icon={ImageIcon} label="Cover" onClick={() => {}} disabled note="Coming soon" />
+      <ProjectRow
+        icon={ImageIcon}
+        label="Cover"
+        onClick={onCover ?? (() => {})}
+        disabled={!onCover || coverBusy}
+        note={coverNote ?? (onCover ? undefined : "Editors only")}
+      />
       <ProjectRow icon={Download} label="Export" onClick={onExport ?? (() => {})} disabled={!onExport} note={onExport ? undefined : "Editors only"} />
       <ProjectRow icon={Users} label="Collaborators" onClick={onCollaborators} />
       <ProjectRow icon={SettingsIcon} label="Settings" onClick={onSettings} />
