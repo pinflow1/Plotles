@@ -1,4 +1,4 @@
-import { BookOpen, ImageIcon, Download, Users, Settings as SettingsIcon, ChevronRight } from "lucide-react";
+import { BookOpen, ImageIcon, Download, Eye, Users, Settings as SettingsIcon, ChevronRight } from "lucide-react";
 import { GroupLabel } from "@/components/ui/Chip";
 
 function ProjectRow({
@@ -36,6 +36,7 @@ export function ProjectGroup({
   onCover,
   coverBusy,
   coverNote,
+  onBeta,
 }: {
   onChapters: () => void;
   onCollaborators: () => void;
@@ -46,6 +47,8 @@ export function ProjectGroup({
   onCover?: (() => void) | null;
   coverBusy?: boolean;
   coverNote?: string;
+  // Opens beta reading. Left out (or null) for anyone but the story's owner.
+  onBeta?: (() => void) | null;
 }) {
   return (
     <div>
@@ -58,6 +61,7 @@ export function ProjectGroup({
         disabled={!onCover || coverBusy}
         note={coverNote ?? (onCover ? undefined : "Editors only")}
       />
+      <ProjectRow icon={Eye} label="Beta readers" onClick={onBeta ?? (() => {})} disabled={!onBeta} note={onBeta ? undefined : "Owner only"} />
       <ProjectRow icon={Download} label="Export" onClick={onExport ?? (() => {})} disabled={!onExport} note={onExport ? undefined : "Editors only"} />
       <ProjectRow icon={Users} label="Collaborators" onClick={onCollaborators} />
       <ProjectRow icon={SettingsIcon} label="Settings" onClick={onSettings} />

@@ -50,6 +50,17 @@ export default function TermsPage() {
         />
       </Section>
 
+      <Section title="Beta reading">
+        <BulletList
+          items={[
+            "A story’s owner can send readers a frozen copy of chosen chapters. Readers can read it and can’t change the story.",
+            "If you’re invited to read, you’re trusted with unpublished work. Read it in Plotless only, and don’t copy, share or repost any of it.",
+            "Plotless can’t stop screenshots or copying, so this depends on readers keeping their word. A reader can stop at any time, and the owner can end a reader’s access at any time.",
+            "The frozen copies are kept with the story, and are deleted when the story or the owner’s account is deleted.",
+          ]}
+        />
+      </Section>
+
       <Section title="What isn’t allowed">
         <p>Please don&rsquo;t use Plotless to:</p>
         <BulletList
