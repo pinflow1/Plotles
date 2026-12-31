@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api-client";
+import { safeNext } from "@/lib/safe-next";
 
 export default function LoginPage() {
   return (
@@ -27,7 +28,7 @@ function LoginForm() {
     setSubmitting(true);
     try {
       await api.post("/api/auth/login", { email, password });
-      router.replace(params.get("next") || "/dashboard");
+      router.replace(safeNext(params.get("next"), window.location.origin));
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
