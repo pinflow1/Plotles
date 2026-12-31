@@ -3,9 +3,9 @@ import { getSessionUserId } from "@/lib/auth";
 
 // Moderators are named in the ADMIN_EMAILS setting in Vercel (comma-separated).
 // Emails are stored lowercase and are unique, so only the person who
-// registered an address can sign in as it. That's why the address must be one
-// someone has already signed up with: add an address nobody has registered yet
-// and the first person to register it would become a moderator.
+// registered an address can sign in as it. Create the moderator's account
+// first, then add its address: sign-up is refused for listed addresses (see
+// /api/auth/register), so nobody can claim one that has no account.
 function adminEmails(): string[] {
   return (process.env.ADMIN_EMAILS ?? "")
     .split(",")
