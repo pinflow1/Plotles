@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { AUTH_COOKIE, authCookieOptions, hashPassword, signSession } from "@/lib/auth";
+import { isAdminEmail } from "@/lib/admin";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
@@ -23,7 +24,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing) {
+    // Moderator addresses (ADMIN_EMAILS) can't be signed up for. Nothing here
+    // proves who owns an inbox, so a listed address with no account (never
+    // created, or since deleted) would hand the reports to whoever took it.
+    // It gets the same answer as a taken address, so it doesn't stand out.
+    if (existing || isAdminEmail(email)) {
       return NextResponse.json({ error: "An account with that email already exists." }, { status: 409 });
     }
 
